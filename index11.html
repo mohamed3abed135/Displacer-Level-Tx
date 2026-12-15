@@ -1,0 +1,3098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foxboro Eckardt 244LD LevelStar — Liquid Level &amp; Plant Tag Calibration Simulator</title>
+  <style>
+    :root {
+      --bg-app: #070c16;
+      --bg-card: #0f172a;
+      --bg-inner: #0b1222;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #06b6d4;
+      --cyan-hi: #22d3ee;
+      --fox-blue: #1d70b8;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --lcd-bg: #b9d2a7;
+      --lcd-fg: #142413;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==================== STICKY COMPACT HEADER ==================== */
+    header {
+      background: linear-gradient(180deg, #0f172a 0%, #070c16 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #1d70b8, #0e477a);
+      border: 1px solid var(--cyan-hi);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #f8fafc;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--cyan-hi);
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.32);
+      border-radius: 999px;
+      padding: 1px 8px;
+    }
+
+    /* Compact Tab + Tag Switcher Strip */
+    .nav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-hi);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-tab {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .mode-tab:hover { color: #f8fafc; }
+    .mode-tab.active {
+      background: linear-gradient(180deg, #0891b2 0%, #0e7490 100%);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(6, 182, 212, 0.35);
+    }
+
+    .tag-switcher {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .tag-search {
+      width: 112px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 6px 9px;
+      color: #f8fafc;
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+    }
+    .tag-search:focus { border-color: var(--cyan-hi); }
+    .tag-search::placeholder { color: var(--dim); }
+
+    .tag-select {
+      background: var(--bg-inner);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 6px 8px;
+      color: var(--cyan-hi);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+      max-width: 195px;
+    }
+    .tag-select:focus { border-color: var(--cyan-hi); }
+
+    .icon-btn {
+      background: var(--bg-inner);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .icon-btn:hover { border-color: var(--cyan-hi); color: var(--cyan-hi); }
+
+    /* ==================== MAIN 2-COLUMN LAYOUT ==================== */
+    .layout {
+      max-width: 1580px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 56%) minmax(0, 44%);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .layout {
+        grid-template-columns: 1fr;
+        padding: 10px 10px 24px;
+        gap: 12px;
+      }
+      header { padding: 10px 12px; }
+      .tag-search { width: 98px; }
+      .tag-select { max-width: 165px; }
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* ==================== CARDS ==================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 9px 13px;
+      background: rgba(7, 12, 22, 0.6);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #cbd5e1;
+    }
+
+    .card-body { padding: 13px; }
+
+    /* ==================== PILLS & BADGES ==================== */
+    .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .toggle-pill {
+      background: var(--bg-inner);
+      color: var(--muted);
+      border: 1px solid var(--border-hi);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .toggle-pill:hover { color: #fff; border-color: var(--cyan-hi); }
+    .toggle-pill.active {
+      background: rgba(6, 182, 212, 0.22);
+      color: var(--cyan-hi);
+      border-color: var(--cyan-hi);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-ok { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .b-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .b-crit { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.55); }
+    .b-cyan { background: rgba(6, 182, 212, 0.15); color: var(--cyan-hi); border: 1px solid rgba(6, 182, 212, 0.4); }
+    .b-ff { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
+
+    /* ==================== SVG STAGE ==================== */
+    .svg-stage {
+      background: radial-gradient(circle at 42% 45%, #132038 0%, #070c16 100%);
+      padding: 8px 10px 6px;
+      position: relative;
+      user-select: none;
+    }
+
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-height: 490px;
+    }
+
+    .drag-zone { cursor: ns-resize; touch-action: none; }
+
+    .svg-tip {
+      font-size: 11px;
+      color: var(--dim);
+      text-align: center;
+      padding: 4px 0 2px;
+    }
+
+    /* ==================== 4-CARD TELEMETRY ROW ==================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .kpi-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 19px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      height: 6px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0891b2, #22d3ee);
+      transition: width 0.08s linear;
+    }
+
+    /* ==================== CHARACTERISTIC GRAPH ==================== */
+    .chart-wrap {
+      padding: 10px 12px 12px;
+      background: #070c16;
+    }
+    canvas#char-canvas {
+      width: 100%;
+      height: 220px;
+      display: block;
+    }
+
+    /* ==================== TAG METADATA CARD ==================== */
+    .tag-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .meta-box {
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .meta-k { font-size: 10px; color: var(--dim); text-transform: uppercase; font-weight: 700; }
+    .meta-v { font-family: var(--mono); font-size: 12px; font-weight: 700; color: #f8fafc; word-break: break-all; margin-top: 2px; }
+
+    .meta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bench-banner {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    /* ==================== CONTROLS ==================== */
+    .preset-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      background: var(--bg-inner);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 8px 11px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.14s;
+    }
+    .btn:hover { border-color: var(--cyan-hi); color: #fff; background: #132036; }
+    .btn.active-water { background: rgba(6, 182, 212, 0.18); border-color: var(--cyan-hi); color: var(--cyan-hi); }
+    .btn.active-ammonia { background: rgba(45, 212, 191, 0.18); border-color: #2dd4bf; color: #5eead4; }
+    .btn.btn-primary { background: linear-gradient(180deg, #0891b2, #0e7490); border-color: var(--cyan-hi); color: #fff; }
+    .btn.btn-warn { background: rgba(245, 158, 11, 0.2); border-color: var(--amber); color: #fcd34d; box-shadow: 0 0 12px rgba(245, 158, 11, 0.25); }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .fixed-spec-strip {
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: space-between;
+    }
+    .fixed-spec-strip strong { color: var(--cyan-hi); }
+
+    .ctrl-block { margin-bottom: 12px; }
+    .ctrl-block:last-of-type { margin-bottom: 0; }
+
+    .ctrl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .ctrl-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .num-input {
+      width: 78px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 4px 7px;
+      color: var(--cyan-hi);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+    .num-input:focus { border-color: var(--cyan-hi); }
+
+    .unit-lbl {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 38px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      background: #1e293b;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--cyan-hi);
+      border: 2px solid #070c16;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--cyan-hi);
+      border: 2px solid #070c16;
+      cursor: pointer;
+    }
+
+    .quick-lvl-row {
+      display: flex;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .quick-lvl-btn {
+      flex: 1;
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quick-lvl-btn:hover { border-color: var(--cyan-hi); color: #fff; }
+
+    .plant-geom-divider {
+      border-top: 1px dashed var(--border-hi);
+      margin: 12px 0;
+      padding-top: 10px;
+    }
+    .section-sub {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--cyan-hi);
+      margin-bottom: 9px;
+    }
+
+    .disp-preset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .disp-preset-select {
+      flex: 1;
+      background: #070c16;
+      border: 1px solid var(--border-hi);
+      border-radius: 7px;
+      padding: 6px 8px;
+      color: var(--cyan-hi);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    .disp-preset-select:focus { border-color: var(--cyan-hi); }
+
+    .cal-strip {
+      margin-top: 12px;
+      padding: 9px 11px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cal-info {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .cal-info strong { color: #f8fafc; }
+
+    /* ==================== 244LD LOCAL LCD & DIAGNOSTICS ==================== */
+    .lcd-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lcd-bezel {
+      flex: 1;
+      min-width: 205px;
+      background: linear-gradient(180deg, #1d70b8 0%, #104575 100%);
+      padding: 8px;
+      border-radius: 11px;
+      border: 2px solid #38bdf8;
+    }
+
+    .lcd-screen {
+      background: var(--lcd-bg);
+      color: var(--lcd-fg);
+      border: 3px solid #243822;
+      border-radius: 6px;
+      padding: 8px 10px;
+      min-height: 84px;
+      font-family: var(--mono);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.28);
+    }
+
+    .lcd-main {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.15;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .lcd-sub {
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 3px;
+    }
+
+    .lcd-foot {
+      font-size: 9.5px;
+      font-weight: 700;
+      border-top: 1px dotted rgba(20, 36, 19, 0.5);
+      padding-top: 3px;
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .lcd-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 118px;
+    }
+
+    .lcd-btn {
+      background: var(--bg-inner);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .lcd-btn:hover { border-color: var(--cyan-hi); color: #fff; }
+    .lcd-btn-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--fox-blue);
+      color: #fff;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .diag-bar {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .diag-bar.warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.45); }
+    .diag-bar.crit { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.6); }
+
+    .diag-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    /* ==================== DRY-WEIGHT CALIBRATION TABLE ==================== */
+    .spec-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 520px) {
+      .spec-chips { grid-template-columns: repeat(2, 1fr); }
+    }
+    .spec-chip {
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .spec-chip .k { font-size: 10px; color: var(--dim); font-weight: 700; }
+    .spec-chip .v { font-family: var(--mono); font-size: 12px; font-weight: 800; color: #f8fafc; margin-top: 1px; }
+
+    .tbl-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table.cal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      min-width: 380px;
+    }
+    table.cal-table th {
+      background: #0b1222;
+      color: var(--muted);
+      font-weight: 700;
+      text-align: right;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 10.5px;
+    }
+    table.cal-table th:first-child, table.cal-table td:first-child { text-align: left; }
+    table.cal-table td {
+      padding: 7px 8px;
+      text-align: right;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.6);
+      color: #e2e8f0;
+    }
+    table.cal-table tr:last-child td { border-bottom: none; }
+    table.cal-table tr.active-row td {
+      background: rgba(6, 182, 212, 0.14);
+      color: var(--cyan-hi);
+      font-weight: 700;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ==================== LIVE CALCULATION ENGINE (BOTTOM SECTION) ==================== */
+    .calc-engine-wrap {
+      max-width: 1580px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 16px 36px;
+    }
+    @media (max-width: 1024px) {
+      .calc-engine-wrap { padding: 0 10px 28px; }
+    }
+
+    .calc-header-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .cause-banner {
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.14) 0%, rgba(15, 23, 42, 0.9) 100%);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-left: 4px solid var(--cyan-hi);
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .cause-tag {
+      background: rgba(6, 182, 212, 0.22);
+      color: var(--cyan-hi);
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .cause-text {
+      font-size: 12.5px;
+      color: #f1f5f9;
+      line-height: 1.5;
+      flex: 1;
+      min-width: 220px;
+    }
+    .cause-text strong { color: var(--cyan-hi); font-family: var(--mono); }
+    .cause-text .c-warn { color: #fbbf24; font-family: var(--mono); font-weight: 700; }
+    .cause-text .c-ok { color: #4ade80; font-family: var(--mono); font-weight: 700; }
+
+    .calc-steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 1180px) {
+      .calc-steps-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .calc-steps-grid { grid-template-columns: 1fr; }
+    }
+
+    .step-card {
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .step-card.step-active {
+      border-color: rgba(34, 211, 238, 0.65);
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.16);
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .step-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.3px;
+    }
+    .step-num {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--cyan-hi);
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    .eq-block {
+      background: rgba(7, 12, 22, 0.72);
+      border: 1px solid rgba(30, 41, 59, 0.85);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      overflow-x: auto;
+    }
+    .eq-sym {
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .eq-sub {
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+    .eq-res {
+      color: var(--cyan-hi);
+      font-weight: 800;
+    }
+    .eq-warn {
+      color: #fbbf24;
+      font-weight: 800;
+    }
+    .eq-ok {
+      color: #4ade80;
+      font-weight: 800;
+    }
+    .eq-crit {
+      color: #f87171;
+      font-weight: 800;
+    }
+
+    .sens-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 1180px) {
+      .sens-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .sens-grid { grid-template-columns: 1fr; }
+    }
+
+    .sens-card {
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sens-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .sens-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .sens-vals {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sens-vals strong { color: #f8fafc; }
+    .sens-chain {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--cyan-hi);
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.22);
+      border-radius: 6px;
+      padding: 5px 7px;
+      line-height: 1.4;
+    }
+    .sens-impact {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 3px;
+      border-top: 1px dashed var(--border);
+    }
+  </style>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="244LD LevelStar" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+</head>
+<body>
+
+<!-- ==================== COMPACT STICKY TOP HEADER ==================== -->
+<header>
+  <div class="brand">
+    <div class="brand-badge">244LD</div>
+    <div class="brand-text">
+      <h1>FOXBORO ECKARDT 244LD</h1>
+      <span class="brand-sub">LevelStar Simulator</span>
+    </div>
+  </div>
+
+  <div class="nav-strip">
+    <div class="mode-tabs" role="tablist">
+      <button id="tab-lab" class="mode-tab active" onclick="switchMode('lab')">General Lab</button>
+      <button id="tab-plant" class="mode-tab" onclick="switchMode('plant')">Plant Tags (54)</button>
+    </div>
+
+    <div class="tag-switcher">
+      <input id="tag-search" class="tag-search" type="text" placeholder="Search tag..." oninput="filterTagDropdown(this.value)" />
+      <select id="tag-select" class="tag-select" onchange="selectTagFromDropdown(this.value)"></select>
+      <button id="btn-prev-tag" class="icon-btn hidden" title="Previous Tag" onclick="stepTag(-1)">&#9664;</button>
+      <button id="btn-next-tag" class="icon-btn hidden" title="Next Tag" onclick="stepTag(1)">&#9654;</button>
+    </div>
+  </div>
+</header>
+
+<!-- ==================== 2-COLUMN MAIN LAYOUT ==================== -->
+<main class="layout">
+
+  <!-- ==================== LEFT / MAIN COLUMN ==================== -->
+  <section class="col">
+    <!-- Mechanical Visualization Card -->
+    <div class="card">
+      <div class="card-header">
+        <span id="viz-title" class="card-title">244LD + 204DC Chamber Cutaway</span>
+        <div class="pill-row">
+          <button id="pill-xray" class="toggle-pill" onclick="toggleXray()">X-Ray Cutaway</button>
+          <button id="pill-vectors" class="toggle-pill active" onclick="toggleVectors()">Force Vectors</button>
+        </div>
+      </div>
+
+      <div class="svg-stage">
+        <svg id="sim-svg" viewBox="0 0 580 430" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="35%" stop-color="#94a3b8"/>
+              <stop offset="70%" stop-color="#64748b"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <linearGradient id="foxBlue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="22%" stop-color="#1d70b8"/>
+              <stop offset="80%" stop-color="#145085"/>
+              <stop offset="100%" stop-color="#0c3459"/>
+            </linearGradient>
+            <linearGradient id="dispMetal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#64748b"/>
+              <stop offset="32%" stop-color="#e2e8f0"/>
+              <stop offset="68%" stop-color="#94a3b8"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+            <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.72"/>
+              <stop offset="100%" stop-color="#0369a1" stop-opacity="0.92"/>
+            </linearGradient>
+            <linearGradient id="ammoniaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.7"/>
+              <stop offset="100%" stop-color="#0f766e" stop-opacity="0.9"/>
+            </linearGradient>
+            <clipPath id="vesselClip">
+              <rect x="8" y="128" width="54" height="278" rx="4"/>
+            </clipPath>
+            <clipPath id="chamberClip">
+              <rect x="114" y="128" width="116" height="278" rx="4"/>
+            </clipPath>
+          </defs>
+
+          <!-- Background Grid -->
+          <g stroke="#1e293b" stroke-width="0.7" opacity="0.45">
+            <line x1="0" y1="100" x2="580" y2="100"/>
+            <line x1="0" y1="200" x2="580" y2="200"/>
+            <line x1="0" y1="300" x2="580" y2="300"/>
+            <line x1="0" y1="400" x2="580" y2="400"/>
+          </g>
+
+          <!-- Process Vessel Wall (Left) -->
+          <path d="M 6,118 L 48,118 Q 64,118 64,142 L 64,394 Q 64,418 48,418 L 6,418" fill="#0b1222" stroke="#64748b" stroke-width="3"/>
+          <g clip-path="url(#vesselClip)">
+            <path id="svg-vessel-liquid" d="M 6,270 L 66,270 L 66,414 L 6,414 Z" fill="url(#waterGrad)"/>
+          </g>
+
+          <!-- Upper & Lower Isolation Valves (148) -->
+          <rect x="64" y="146" width="48" height="14" fill="url(#metalGrad)" stroke="#334155"/>
+          <rect x="64" y="376" width="48" height="14" fill="url(#metalGrad)" stroke="#334155"/>
+          <g stroke="#cbd5e1" stroke-width="1.6">
+            <circle cx="88" cy="153" r="11" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+            <line x1="80" y1="153" x2="96" y2="153"/>
+            <line x1="88" y1="145" x2="88" y2="161"/>
+            <circle cx="88" cy="383" r="11" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+            <line x1="80" y1="383" x2="96" y2="383"/>
+            <line x1="88" y1="375" x2="88" y2="391"/>
+          </g>
+
+          <!-- 204DC Displacer Chamber (147) -->
+          <rect id="svg-chamber-rect" x="112" y="124" width="120" height="286" rx="6" fill="#09101e" stroke="#94a3b8" stroke-width="3"/>
+          <rect x="158" y="410" width="28" height="10" rx="2" fill="url(#metalGrad)" stroke="#475569"/>
+
+          <!-- Chamber Liquid Fill + Animated Surface + Thermal FX -->
+          <g clip-path="url(#chamberClip)">
+            <path id="svg-chamber-liquid" d="M 110,270 L 234,270 L 234,414 L 110,414 Z" fill="url(#waterGrad)"/>
+            <path id="svg-surface-line" d="M 110,270 L 234,270" fill="none" stroke="#bae6fd" stroke-width="2.5"/>
+
+            <!-- Cryogenic Frost FX (T < 0°C) -->
+            <g id="svg-frost-fx" opacity="0">
+              <rect x="114" y="128" width="116" height="278" fill="none" stroke="#67e8f9" stroke-width="6" opacity="0.4"/>
+              <circle cx="126" cy="175" r="2.5" fill="#cffafe"/>
+              <circle cx="216" cy="210" r="2.8" fill="#cffafe"/>
+              <circle cx="130" cy="308" r="2.2" fill="#cffafe"/>
+              <circle cx="218" cy="348" r="2.5" fill="#cffafe"/>
+            </g>
+
+            <!-- High-Temp Vapor Shimmer FX (T > 100°C) -->
+            <g id="svg-vapor-fx" opacity="0" stroke="#f8fafc" stroke-width="1.8" fill="none" stroke-linecap="round">
+              <path id="vap-1" d="M 140,260 Q 134,240 140,220"/>
+              <path id="vap-2" d="M 172,260 Q 178,238 172,216"/>
+              <path id="vap-3" d="M 204,260 Q 198,240 204,220"/>
+            </g>
+          </g>
+
+          <!-- Flanges & Wafer Body (131) -->
+          <rect x="106" y="108" width="132" height="15" rx="2" fill="url(#metalGrad)" stroke="#334155" stroke-width="1.5"/>
+          <rect x="122" y="68" width="100" height="40" rx="4" fill="url(#metalGrad)" stroke="#475569" stroke-width="1.5"/>
+          <rect x="106" y="53" width="132" height="15" rx="2" fill="url(#metalGrad)" stroke="#334155" stroke-width="1.5"/>
+
+          <!-- Wafer Body Badge (Plant Tag Mode) -->
+          <g id="svg-wafer-badge" style="display:none;">
+            <rect x="124" y="22" width="96" height="24" rx="5" fill="rgba(7,12,22,0.92)" stroke="#f59e0b" stroke-width="1.4"/>
+            <text id="svg-wafer-txt" x="172" y="39" fill="#fbbf24" font-family="monospace" font-size="13" font-weight="800" text-anchor="middle">RF</text>
+          </g>
+
+          <!-- Torque Tube Housing & Heat Sink (128) -->
+          <rect x="222" y="74" width="124" height="28" rx="3" fill="url(#metalGrad)" stroke="#475569" stroke-width="1.5"/>
+          <g id="svg-heatsink">
+            <rect x="346" y="60" width="12" height="56" rx="2" fill="url(#metalGrad)" stroke="#334155"/>
+            <rect id="hs-bar1" x="358" y="66" width="38" height="8" rx="2" fill="#64748b" stroke="#334155"/>
+            <rect id="hs-bar2" x="358" y="102" width="38" height="8" rx="2" fill="#64748b" stroke="#334155"/>
+            <rect x="396" y="60" width="10" height="56" rx="2" fill="url(#metalGrad)" stroke="#334155"/>
+          </g>
+
+          <!-- Foxboro Blue 244LD Amplifier Housing (20) -->
+          <rect x="406" y="46" width="138" height="84" rx="12" fill="url(#foxBlue)" stroke="#38bdf8" stroke-width="1.8"/>
+          <rect x="544" y="56" width="24" height="64" rx="6" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+          <!-- Cable gland -->
+          <rect x="466" y="130" width="18" height="14" rx="2" fill="#334155" stroke="#64748b"/>
+          <line x1="475" y1="144" x2="475" y2="162" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/>
+
+          <!-- Large Readable LCD on Amplifier Face -->
+          <rect x="419" y="59" width="112" height="58" rx="8" fill="#0f172a" stroke="#cbd5e1" stroke-width="2.2"/>
+          <rect x="425" y="65" width="100" height="46" rx="4" fill="#b9d2a7" stroke="#142413" stroke-width="1.5"/>
+          <text id="svg-mini-lcd" x="475" y="90" fill="#142413" font-family="monospace" font-size="18" font-weight="800" text-anchor="middle">50.0%</text>
+          <text id="svg-mini-sub" x="475" y="106" fill="#142413" font-family="monospace" font-size="12" font-weight="800" text-anchor="middle">12.00mA</text>
+
+          <!-- Top Amplifier Tag Pill -->
+          <rect x="406" y="14" width="138" height="24" rx="5" fill="rgba(7,12,22,0.92)" stroke="#06b6d4" stroke-width="1.4"/>
+          <text id="svg-amp-tag" x="475" y="31" fill="#22d3ee" font-family="monospace" font-size="13.5" font-weight="800" text-anchor="middle">244LD LAB</text>
+
+          <!-- X-RAY CUTAWAY INTERNALS (Toggled) -->
+          <g id="svg-xray-layer" style="display:none;">
+            <rect x="138" y="75" width="68" height="26" rx="3" fill="#070c16" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="4 2"/>
+            <rect x="222" y="80" width="124" height="16" fill="#070c16" stroke="#22d3ee" stroke-width="1.1" stroke-dasharray="4 2"/>
+
+            <!-- Transmission Lever (133) -->
+            <g id="svg-lever" transform="rotate(0, 236, 88)">
+              <line x1="172" y1="88" x2="236" y2="88" stroke="#22c55e" stroke-width="5.5" stroke-linecap="round"/>
+              <circle cx="172" cy="88" r="4" fill="#fbbf24"/>
+              <circle cx="236" cy="88" r="5.5" fill="#94a3b8" stroke="#0f172a"/>
+            </g>
+
+            <!-- Torque Tube (134) & Sensor (121) -->
+            <line x1="236" y1="88" x2="396" y2="88" stroke="#22d3ee" stroke-width="4.5"/>
+            <line id="svg-tt-twist" x1="244" y1="88" x2="388" y2="88" stroke="#f59e0b" stroke-width="2" stroke-dasharray="8 6"/>
+            <rect x="392" y="77" width="13" height="22" rx="2" fill="#f59e0b" stroke="#0f172a"/>
+
+            <!-- High-Contrast Large X-Ray Callout Box -->
+            <g transform="translate(362, 166)">
+              <rect x="0" y="0" width="208" height="106" rx="8" fill="rgba(7,12,22,0.94)" stroke="#22d3ee" stroke-width="1.5"/>
+              <text x="12" y="22" fill="#22d3ee" font-size="13" font-weight="800">X-RAY: SENSOR (121)</text>
+              <text x="12" y="46" fill="#94a3b8" font-size="13" font-weight="700">Twist:</text>
+              <text id="svg-xray-twist" x="196" y="46" fill="#fbbf24" font-family="monospace" font-size="14" font-weight="800" text-anchor="end">1.35&deg;</text>
+              <text x="12" y="70" fill="#94a3b8" font-size="13" font-weight="700">Bridge:</text>
+              <text id="svg-xray-mv" x="196" y="70" fill="#4ade80" font-family="monospace" font-size="14" font-weight="800" text-anchor="end">7.52 mV</text>
+              <text x="12" y="94" fill="#94a3b8" font-size="13" font-weight="700">Lever F:</text>
+              <text id="svg-xray-feff" x="196" y="94" fill="#f8fafc" font-family="monospace" font-size="14" font-weight="800" text-anchor="end">15.04 N</text>
+            </g>
+          </g>
+
+          <!-- Suspension Chain & Dynamic Displacer 204DE (150) -->
+          <g id="svg-displacer-group">
+            <path id="svg-chain" d="M 172,92 L 172,150" fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-dasharray="6 3"/>
+            <circle id="svg-eyelet" cx="172" cy="149" r="4.5" fill="none" stroke="#f8fafc" stroke-width="2.2"/>
+            <rect id="svg-displacer" x="158" y="152" width="28" height="230" rx="4" fill="url(#dispMetal)" stroke="#f8fafc" stroke-width="1.5"/>
+          </g>
+
+          <!-- High-Contrast Scale Markings (100%, 50%, 0%) -->
+          <g font-family="monospace">
+            <line id="sc-100-l" x1="234" y1="152" x2="246" y2="152" stroke="#22d3ee" stroke-width="2.2"/>
+            <rect id="sc-100-bg" x="248" y="139" width="104" height="24" rx="5" fill="rgba(7,12,22,0.9)" stroke="#06b6d4" stroke-width="1.2"/>
+            <text id="sc-100-t" x="300" y="156" fill="#22d3ee" font-size="13.5" font-weight="800" text-anchor="middle">100% 1500</text>
+
+            <line id="sc-50-l" x1="234" y1="267" x2="244" y2="267" stroke="#94a3b8" stroke-width="1.8"/>
+            <rect id="sc-50-bg" x="248" y="255" width="70" height="23" rx="5" fill="rgba(7,12,22,0.88)" stroke="#475569" stroke-width="1.1"/>
+            <text id="sc-50-t" x="283" y="271" fill="#e2e8f0" font-size="13" font-weight="800" text-anchor="middle">50%</text>
+
+            <line id="sc-0-l" x1="234" y1="382" x2="246" y2="382" stroke="#f59e0b" stroke-width="2.2"/>
+            <rect id="sc-0-bg" x="248" y="370" width="90" height="24" rx="5" fill="rgba(7,12,22,0.9)" stroke="#f59e0b" stroke-width="1.2"/>
+            <text id="sc-0-t" x="293" y="387" fill="#fbbf24" font-size="13.5" font-weight="800" text-anchor="middle">0% 0mm</text>
+          </g>
+
+          <!-- Process Fluid Info Pill (Bottom-Right) -->
+          <g transform="translate(362, 286)">
+            <rect x="0" y="0" width="208" height="122" rx="8" fill="rgba(7,12,22,0.92)" stroke="#334155" stroke-width="1.4"/>
+            <text id="svg-pill-l" x="12" y="24" fill="#e2e8f0" font-family="monospace" font-size="13.5" font-weight="800">L: 1500 mm | &Oslash;: 33.7</text>
+            <text id="svg-pill-lch" x="12" y="47" fill="#94a3b8" font-family="monospace" font-size="13" font-weight="700">Lch: 1700 mm</text>
+            <text id="svg-pill-rho" x="12" y="72" fill="#22d3ee" font-family="monospace" font-size="13.5" font-weight="800">&rho;1:998 | &rho;2:1.2</text>
+            <text id="svg-pill-temp" x="12" y="96" fill="#fbbf24" font-family="monospace" font-size="13.5" font-weight="800">Temp: 20.0 &deg;C</text>
+            <text id="svg-pill-lvl" x="12" y="114" fill="#4ade80" font-family="monospace" font-size="13" font-weight="800">Level: 50.0% (750mm)</text>
+          </g>
+
+          <!-- Large High-Contrast Force Vectors (Toggled) -->
+          <g id="svg-vectors-layer">
+            <!-- FG Downward Orange -->
+            <line id="v-fg-l" x1="142" y1="267" x2="142" y2="335" stroke="#f97316" stroke-width="4"/>
+            <polygon id="v-fg-h" points="135,332 149,332 142,346" fill="#f97316"/>
+            <rect id="v-fg-bg" x="14" y="324" width="116" height="24" rx="5" fill="rgba(7,12,22,0.92)" stroke="#f97316" stroke-width="1.3"/>
+            <text id="v-fg-t" x="72" y="341" fill="#fdba74" font-family="monospace" font-size="14" font-weight="800" text-anchor="middle">FG 21.6N</text>
+
+            <!-- FA Upward Cyan -->
+            <line id="v-fa-l" x1="202" y1="267" x2="202" y2="215" stroke="#22d3ee" stroke-width="4"/>
+            <polygon id="v-fa-h" points="195,218 209,218 202,204" fill="#22d3ee"/>
+            <rect id="v-fa-bg" x="214" y="198" width="116" height="24" rx="5" fill="rgba(7,12,22,0.92)" stroke="#22d3ee" stroke-width="1.3"/>
+            <text id="v-fa-t" x="272" y="215" fill="#67e8f9" font-family="monospace" font-size="14" font-weight="800" text-anchor="middle">FA 6.5N</text>
+
+            <!-- Feff Upward Green -->
+            <g id="v-feff-g">
+              <line id="v-fe-l" x1="172" y1="142" x2="172" y2="108" stroke="#22c55e" stroke-width="3.6"/>
+              <polygon id="v-fe-h" points="166,112 178,112 172,100" fill="#22c55e"/>
+              <rect x="236" y="106" width="120" height="24" rx="5" fill="rgba(7,12,22,0.92)" stroke="#22c55e" stroke-width="1.3"/>
+              <text id="v-fe-t" x="296" y="123" fill="#4ade80" font-family="monospace" font-size="14" font-weight="800" text-anchor="middle">Feff 15.0N</text>
+            </g>
+          </g>
+
+          <!-- Floating Warning Banner -->
+          <g id="svg-float-banner" style="display:none;">
+            <rect x="14" y="166" width="336" height="54" rx="8" fill="rgba(127,29,29,0.95)" stroke="#ef4444" stroke-width="2"/>
+            <text x="182" y="189" fill="#fecaca" font-size="14" font-weight="800" text-anchor="middle">&#9888; DISPLACER FLOATING / SLACK</text>
+            <text x="182" y="209" fill="#fca5a5" font-size="12.5" font-weight="700" text-anchor="middle">Err 20: DISPL. TOO LIGHT (FA &ge; FG)</text>
+          </g>
+
+          <!-- Interactive Drag Overlay over Vessel + Chamber -->
+          <rect id="svg-drag-zone" class="drag-zone" x="8" y="128" width="224" height="278" fill="transparent"/>
+        </svg>
+        <div class="svg-tip">Drag vertically on the liquid chamber (mouse or touch) to adjust level</div>
+      </div>
+    </div>
+
+    <!-- 4-Card Live Telemetry Row -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-lbl">
+          <span>True Level</span>
+          <span id="kpi-true-mm" class="mono" style="color:var(--cyan-hi);">750 mm</span>
+        </div>
+        <div id="kpi-true-pct" class="kpi-val">50.0 %</div>
+        <div class="bar-track"><div id="kpi-true-bar" class="bar-fill" style="width:50%;"></div></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-lbl">
+          <span id="kpi-sig-lbl">Output Signal</span>
+          <span id="kpi-ind-pct" class="mono">50.0%</span>
+        </div>
+        <div id="kpi-sig-val" class="kpi-val" style="color:#4ade80;">12.00 mA</div>
+        <div><span id="kpi-err-badge" class="badge b-ok">Matches True</span></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-lbl">
+          <span>Effective Weight</span>
+          <span id="kpi-fg-ref" class="mono" style="color:var(--dim);">FG 21.6N</span>
+        </div>
+        <div id="kpi-feff-val" class="kpi-val" style="font-size:17px;">15.04 N</div>
+        <div id="kpi-meff-val" class="kpi-sub">1533.6 gm</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-lbl">
+          <span>Buoyancy F<sub>A</sub></span>
+          <span id="kpi-fa-pct" class="mono" style="color:var(--cyan-hi);">50%</span>
+        </div>
+        <div id="kpi-fa-val" class="kpi-val" style="font-size:17px; color:var(--cyan-hi);">6.54 N</div>
+        <div id="kpi-span-val" class="kpi-sub">Span 13.09 N</div>
+      </div>
+    </div>
+
+    <!-- Displacer Characteristic Graph Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Displacer Characteristic (Level % vs Effective Weight N)</span>
+        <span id="chart-sub" class="mono" style="font-size:11px; color:var(--muted);">F0 / F50 / F100</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="char-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== RIGHT COLUMN ==================== -->
+  <section class="col">
+
+    <!-- PLANT TAG METADATA CARD (Hidden in General Lab) -->
+    <div id="plant-meta-card" class="card hidden">
+      <div class="card-header">
+        <span id="meta-tag-title" class="card-title" style="color:var(--cyan-hi); font-size:13px;">TAG: LT02510</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span id="meta-comm-badge" class="badge b-cyan">mA</span>
+          <span id="meta-wafer-badge" class="badge b-warn">RF</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="tag-meta-grid">
+          <div class="meta-box">
+            <div class="meta-k">Model / Part No.</div>
+            <div id="meta-model" class="meta-v">244LD-KS1B1RSMB1C6-F123</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-k">Wafer Body / Signal</div>
+            <div id="meta-wafer-sig" class="meta-v">RF | 4–20 mA</div>
+          </div>
+        </div>
+        <div class="meta-actions">
+          <div style="display:flex; gap:6px;">
+            <button class="btn" style="padding:6px 10px;" onclick="stepTag(-1)">&#9664; Prev</button>
+            <button class="btn" style="padding:6px 10px;" onclick="stepTag(1)">Next &#9654;</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn" style="padding:6px 10px;" onclick="resetTagToSheet()">&#8635; Reset Tag to Sheet</button>
+            <button id="btn-plant-cal" class="btn btn-primary" style="padding:6px 10px;" onclick="calibrateToCurrent()">Calibrate to Current</button>
+          </div>
+        </div>
+        <div id="lt83551-banner" class="bench-banner hidden"></div>
+      </div>
+    </div>
+
+    <!-- PROCESS & GEOMETRY CONTROLS CARD -->
+    <div class="card">
+      <div class="card-header">
+        <span id="ctrl-card-title" class="card-title">Process Controls (General Lab)</span>
+        <span id="ctrl-status-tag" class="mono" style="font-size:11px; color:var(--cyan-hi);">WATER (H₂O)</span>
+      </div>
+
+      <div class="card-body">
+        <!-- GENERAL LAB PRESETS + FIXED SPEC BADGE -->
+        <div id="lab-only-top">
+          <div class="preset-row">
+            <button id="btn-pre-water" class="btn active-water" onclick="applyLabPreset('water')">
+              <span class="dot" style="background:#22d3ee;"></span> Water (H₂O)
+            </button>
+            <button id="btn-pre-ammonia" class="btn" onclick="applyLabPreset('ammonia')">
+              <span class="dot" style="background:#2dd4bf;"></span> Ammonia (NH₃)
+            </button>
+            <button class="btn" style="padding:8px 12px;" onclick="resetGeneralLab()">Reset All</button>
+          </div>
+
+          <div class="fixed-spec-strip">
+            <span>204DE Live: <strong id="lab-live-l">L=1500mm</strong></span>
+            <span><strong id="lab-live-d">&Oslash;=33.7mm</strong></span>
+            <span><strong id="lab-live-m">m=2200g</strong></span>
+            <span><strong id="lab-live-v">V=1339cm&sup3;</strong></span>
+            <span><strong id="lab-live-rhod">&rho;d=1644</strong></span>
+          </div>
+        </div>
+
+        <!-- 1. Liquid Level -->
+        <div class="ctrl-block">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Liquid Level</span>
+            <div class="ctrl-right">
+              <span id="lbl-lvl-pct" class="mono" style="font-size:13px; font-weight:800; color:var(--cyan-hi);">50.0%</span>
+              <span id="lbl-lvl-mm" class="mono" style="font-size:11.5px; color:var(--muted);">(750 mm)</span>
+            </div>
+          </div>
+          <input id="in-level" type="range" min="0" max="100" step="0.5" value="50" oninput="setLevel(this.value)" />
+          <div class="quick-lvl-row">
+            <button class="quick-lvl-btn" onclick="setLevel(0)">0%</button>
+            <button class="quick-lvl-btn" onclick="setLevel(25)">25%</button>
+            <button class="quick-lvl-btn" onclick="setLevel(50)">50%</button>
+            <button class="quick-lvl-btn" onclick="setLevel(75)">75%</button>
+            <button class="quick-lvl-btn" onclick="setLevel(100)">100%</button>
+          </div>
+        </div>
+
+        <!-- 2. Heavy Density rho1 -->
+        <div class="ctrl-block">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Heavy Liquid Density (&rho;<sub>1</sub>)</span>
+            <div class="ctrl-right">
+              <input id="num-rho1" class="num-input" type="number" min="200" max="2000" step="0.5" value="998" oninput="setParam('rho1', this.value)" />
+              <span class="unit-lbl">kg/m³</span>
+            </div>
+          </div>
+          <input id="in-rho1" type="range" min="200" max="2000" step="1" value="998" oninput="setParam('rho1', this.value)" />
+        </div>
+
+        <!-- 3. Light Density rho2 -->
+        <div class="ctrl-block">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Gas / Light Fluid Density (&rho;<sub>2</sub>)</span>
+            <div class="ctrl-right">
+              <input id="num-rho2" class="num-input" type="number" min="0" max="500" step="0.1" value="1.2" oninput="setParam('rho2', this.value)" />
+              <span class="unit-lbl">kg/m³</span>
+            </div>
+          </div>
+          <input id="in-rho2" type="range" min="0" max="500" step="0.1" value="1.2" oninput="setParam('rho2', this.value)" />
+        </div>
+
+        <!-- 4. Liquid Temperature T -->
+        <div class="ctrl-block">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Liquid Temperature (T)</span>
+            <div class="ctrl-right">
+              <input id="num-temp" class="num-input" type="number" min="-196" max="500" step="1" value="20" oninput="setParam('tempC', this.value)" />
+              <span class="unit-lbl">&deg;C</span>
+            </div>
+          </div>
+          <input id="in-temp" type="range" min="-196" max="500" step="1" value="20" oninput="setParam('tempC', this.value)" />
+        </div>
+
+        <!-- DISPLACER & CHAMBER GEOMETRY CONTROLS (Available in BOTH General Lab & Plant Tags) -->
+        <div id="plant-geom-controls" class="plant-geom-divider">
+          <div class="section-sub">Displacer &amp; Chamber Geometry (Adjustable)</div>
+
+          <!-- Displacer Preset Selector (General Lab) -->
+          <div id="lab-disp-preset-wrap" class="disp-preset-row">
+            <span class="ctrl-label" style="white-space:nowrap;">Displacer</span>
+            <select id="in-disp-preset" class="disp-preset-select" onchange="applyDisplacerPreset(this.value)">
+              <option value="default">Default 204DE (L=1500, &Oslash;=33.7, 2200g)</option>
+              <option value="compact316">316L Compact (L=502, &Oslash;=48.2, 1824g)</option>
+              <option value="std1000">316L Standard (L=1003, &Oslash;=33.4, 1822g)</option>
+              <option value="long2000">316L Long Span (L=2000, &Oslash;=26.8, 2075g)</option>
+              <option value="ptfe">Solid PTFE Heavy (L=1000, &Oslash;=36.0, 2240g)</option>
+              <option value="wide200">Short Wide Body (L=200, &Oslash;=84.7, 2073g)</option>
+              <option value="custom">Custom Displacer (Manual)</option>
+            </select>
+          </div>
+
+          <!-- 5. Displacer Mass m -->
+          <div class="ctrl-block">
+            <div class="ctrl-top">
+              <span class="ctrl-label">Displacer Mass (m)</span>
+              <div class="ctrl-right">
+                <input id="num-mass" class="num-input" type="number" min="0" max="4000" step="0.1" value="2200" oninput="setParam('m', this.value)" />
+                <span class="unit-lbl">gm</span>
+              </div>
+            </div>
+            <input id="in-mass" type="range" min="200" max="4000" step="1" value="2200" oninput="setParam('m', this.value)" />
+          </div>
+
+          <!-- 5b. Displacer Density rho_disp -->
+          <div class="ctrl-block">
+            <div class="ctrl-top">
+              <span class="ctrl-label">Displacer Density (&rho;<sub>disp</sub>)</span>
+              <div class="ctrl-right">
+                <input id="num-rhodisp" class="num-input" type="number" min="400" max="8000" step="5" value="1644" oninput="setDisplacerDensity(this.value)" />
+                <span class="unit-lbl">kg/m³</span>
+              </div>
+            </div>
+            <input id="in-rhodisp" type="range" min="400" max="8000" step="5" value="1644" oninput="setDisplacerDensity(this.value)" />
+          </div>
+
+          <!-- 5c. Displacer Volume V -->
+          <div class="ctrl-block">
+            <div class="ctrl-top">
+              <span class="ctrl-label">Displacer Volume (V)</span>
+              <div class="ctrl-right">
+                <input id="num-vol" class="num-input" type="number" min="100" max="3000" step="1" value="1339" oninput="setDisplacerVolume(this.value)" />
+                <span class="unit-lbl">cm³</span>
+              </div>
+            </div>
+            <input id="in-vol" type="range" min="100" max="3000" step="1" value="1339" oninput="setDisplacerVolume(this.value)" />
+          </div>
+
+          <!-- 6. Displacer Length L -->
+          <div class="ctrl-block">
+            <div class="ctrl-top">
+              <span class="ctrl-label">Displacer Length / Span (L)</span>
+              <div class="ctrl-right">
+                <input id="num-len" class="num-input" type="number" min="0" max="3000" step="1" value="1500" oninput="setParam('L', this.value)" />
+                <span class="unit-lbl">mm</span>
+              </div>
+            </div>
+            <input id="in-len" type="range" min="150" max="3000" step="1" value="1500" oninput="setParam('L', this.value)" />
+          </div>
+
+          <!-- 7. Displacer Diameter D -->
+          <div class="ctrl-block">
+            <div class="ctrl-top">
+              <span class="ctrl-label">Displacer Diameter (D)</span>
+              <div class="ctrl-right">
+                <input id="num-diam" class="num-input" type="number" min="0" max="120" step="0.1" value="33.7" oninput="setParam('D', this.value)" />
+                <span class="unit-lbl">mm</span>
+              </div>
+            </div>
+            <input id="in-diam" type="range" min="10" max="120" step="0.1" value="33.7" oninput="setParam('D', this.value)" />
+          </div>
+
+          <!-- 8. Chamber Length Lch -->
+          <div class="ctrl-block">
+            <div class="ctrl-top">
+              <span class="ctrl-label">Chamber Length (L<sub>ch</sub>)</span>
+              <div class="ctrl-right">
+                <input id="num-lch" class="num-input" type="number" min="250" max="3600" step="5" value="1700" oninput="setParam('Lch', this.value)" />
+                <span class="unit-lbl">mm</span>
+              </div>
+            </div>
+            <input id="in-lch" type="range" min="250" max="3600" step="5" value="1700" oninput="setParam('Lch', this.value)" />
+          </div>
+        </div>
+
+        <!-- Calibration Sync Strip (General Lab) -->
+        <div id="lab-cal-strip" class="cal-strip">
+          <div id="cal-info-txt" class="cal-info">
+            Calibrated: <strong>&rho;<sub>1</sub>=998.0</strong> | <strong>&rho;<sub>2</sub>=1.2</strong> kg/m³
+          </div>
+          <button id="btn-cal-sync" class="btn" style="padding:5px 10px;" onclick="calibrateToCurrent()">
+            Calibrate to Current
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 244LD LOCAL LCD & DIAGNOSTICS CARD -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">244LD Local LCD &amp; Ch. 12 Diagnostics</span>
+        <span id="lcd-view-tag" class="mono" style="font-size:11px; color:var(--muted);">VIEW 1 / 5</span>
+      </div>
+      <div class="card-body">
+        <div class="lcd-row">
+          <div class="lcd-bezel">
+            <div id="lcd-screen" class="lcd-screen"></div>
+          </div>
+          <div class="lcd-btns">
+            <button class="lcd-btn" onclick="cycleLcd(-1)">
+              <span class="lcd-btn-num">1</span> PREV
+            </button>
+            <button class="lcd-btn" onclick="cycleLcd(1)">
+              <span class="lcd-btn-num">2</span> NEXT
+            </button>
+          </div>
+        </div>
+        <div id="diag-bar" class="diag-bar"></div>
+      </div>
+    </div>
+
+    <!-- LIVE DRY-WEIGHT CALIBRATION TABLE (Plant Tag Mode) -->
+    <div id="cal-table-card" class="card hidden">
+      <div class="card-header">
+        <span class="card-title">Live Dry-Weight Calibration Table</span>
+        <span id="sheet-match-badge" class="badge b-ok">Sheet Match</span>
+      </div>
+      <div class="card-body">
+        <div class="spec-chips">
+          <div class="spec-chip"><div class="k">Volume (V)</div><div id="sp-v" class="v">0.0 cm³</div></div>
+          <div class="spec-chip"><div class="k">Air Weight (F<sub>G</sub>)</div><div id="sp-fg" class="v">0.00 N</div></div>
+          <div class="spec-chip"><div class="k">Buoyancy Span (F<sub>A</sub>)</div><div id="sp-fa" class="v">0.00 N</div></div>
+          <div class="spec-chip"><div class="k">F<sub>0</sub> (0%)</div><div id="sp-f0" class="v">0.00 N</div></div>
+          <div class="spec-chip"><div class="k">F<sub>50</sub> (50%)</div><div id="sp-f50" class="v">0.00 N</div></div>
+          <div class="spec-chip"><div class="k">F<sub>100</sub> (100%)</div><div id="sp-f100" class="v">0.00 N</div></div>
+        </div>
+
+        <div class="tbl-wrap">
+          <table class="cal-table">
+            <thead>
+              <tr>
+                <th>Point</th>
+                <th>Level (mm)</th>
+                <th>Force (N)</th>
+                <th>Dry Mass (gm)</th>
+                <th id="tbl-out-hdr">Output (mA)</th>
+              </tr>
+            </thead>
+            <tbody id="cal-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<!-- ==================== LIVE CALCULATION ENGINE & PHYSICS BREAKDOWN ==================== -->
+<section id="calc-engine-section" class="calc-engine-wrap">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title" style="font-size:13px; color:#f8fafc;">LIVE CALCULATION ENGINE &amp; PHYSICS BREAKDOWN</div>
+        <div class="calc-header-sub">Real-time step-by-step equations showing exactly how Density (&rho;<sub>1</sub>), Vapor Density (&rho;<sub>2</sub>), Temperature (T), and Displacer Geometry (V, m) determine the Transmitter Reading</div>
+      </div>
+      <span id="calc-mode-badge" class="badge b-cyan">g = 9.8067 m/s² | &pi; = 22/7</span>
+    </div>
+
+    <div class="card-body">
+      <!-- 1. What Just Changed? Live Cause-and-Effect Banner -->
+      <div id="calc-cause-banner" class="cause-banner">
+        <span id="cause-tag" class="cause-tag">LIVE CHAIN</span>
+        <div id="cause-text" class="cause-text">Adjust any slider above (Level, &rho;<sub>1</sub>, &rho;<sub>2</sub>, T, m, L, or D) to trace the exact physical cause-and-effect chain here.</div>
+      </div>
+
+      <!-- 2. 6 Numbered Live Step-by-Step Formula Cards -->
+      <div class="calc-steps-grid">
+        <div id="step-card-1" class="step-card">
+          <div class="step-head">
+            <span class="step-title">Displacer Volume &amp; Dry Weight</span>
+            <span class="step-num">STEP 1</span>
+          </div>
+          <div id="step-1-body"></div>
+        </div>
+
+        <div id="step-card-2" class="step-card">
+          <div class="step-head">
+            <span class="step-title">Temperature &amp; Thermal Effects</span>
+            <span class="step-num">STEP 2</span>
+          </div>
+          <div id="step-2-body"></div>
+        </div>
+
+        <div id="step-card-3" class="step-card">
+          <div class="step-head">
+            <span class="step-title">Submerged Liquid &amp; Vapor Volumes</span>
+            <span class="step-num">STEP 3</span>
+          </div>
+          <div id="step-3-body"></div>
+        </div>
+
+        <div id="step-card-4" class="step-card">
+          <div class="step-head">
+            <span class="step-title">Archimedes Buoyancy &amp; Net Force</span>
+            <span class="step-num">STEP 4</span>
+          </div>
+          <div id="step-4-body"></div>
+        </div>
+
+        <div id="step-card-5" class="step-card">
+          <div class="step-head">
+            <span class="step-title">Stored Calibration Reference</span>
+            <span class="step-num">STEP 5</span>
+          </div>
+          <div id="step-5-body"></div>
+        </div>
+
+        <div id="step-card-6" class="step-card">
+          <div class="step-head">
+            <span class="step-title">Final Transmitter Output &amp; Error</span>
+            <span class="step-num">STEP 6</span>
+          </div>
+          <div id="step-6-body"></div>
+        </div>
+      </div>
+
+      <!-- 3. 4-Card Parameter Sensitivity & Drift Breakdown Row -->
+      <div class="section-sub" style="margin-top:4px; margin-bottom:8px;">Parameter Sensitivity &amp; Drift Breakdown</div>
+      <div class="sens-grid">
+        <div id="sens-rho1" class="sens-card"></div>
+        <div id="sens-rho2" class="sens-card"></div>
+        <div id="sens-temp" class="sens-card"></div>
+        <div id="sens-geom" class="sens-card"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// ============================================================================
+// COMPLETE PLANT CALIBRATION DATABASE (ALL 54 TAGS — EXACT SHEET VALUES)
+// ============================================================================
+const PLANT_TAGS = [
+  { tag: "LT02510", comm: "mA", model: "144LVD-11ASNMA1C6PM1B-AF123", wafer: "Without torque tube", m: 2307.5, L: 811, D: 42, p1: 1000, p2: 0 },
+  { tag: "LT03501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1823.7, L: 502, D: 48.2, p1: 958, p2: 0.6 },
+  { tag: "LT03502", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1840.1, L: 502, D: 48.2, p1: 646, p2: 74 },
+  { tag: "LT03508", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1822.8, L: 1003, D: 33.4, p1: 936, p2: 1.4 },
+  { tag: "LT05501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1827.22, L: 502, D: 48.1, p1: 926, p2: 0 },
+  { tag: "LT05504", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 1817.39, L: 1003, D: 33.4, p1: 947, p2: 0 },
+  { tag: "LT05507", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1560.56, L: 2000, D: 22, p1: 1267, p2: 0 },
+  { tag: "LT05513", comm: "FF", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1819.98, L: 1500, D: 26.7, p1: 1250, p2: 0 },
+  { tag: "LT05515", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1819.73, L: 1500, D: 26.7, p1: 1257, p2: 0 },
+  { tag: "LT05517", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1818.78, L: 1000, D: 33.3, p1: 980, p2: 0 },
+  { tag: "LT06501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1831.46, L: 502, D: 48.3, p1: 994, p2: 0 },
+  { tag: "LT07501", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1823.81, L: 502, D: 48.2, p1: 637, p2: 3.6 },
+  { tag: "LT07502", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2074.87, L: 2002, D: 26.8, p1: 1001, p2: 10 },
+  { tag: "LT07508", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1822.41, L: 502, D: 48.2, p1: 987, p2: 0 },
+  { tag: "LT07512", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 1828.96, L: 501, D: 48.2, p1: 890, p2: 0 },
+  { tag: "LT07515", comm: "mA", model: "244LD-KS1B2RSMH1C6-F123", wafer: "RF", m: 1825.36, L: 502, D: 48.3, p1: 890, p2: 0 },
+  { tag: "LT07524", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2016.59, L: 750, D: 42.2, p1: 874, p2: 0 },
+  { tag: "LT07525", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 2013.49, L: 750, D: 42.2, p1: 874, p2: 0 },
+  { tag: "LT08501", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1822.14, L: 1002, D: 33, p1: 643, p2: 75.6 },
+  { tag: "LT08502", comm: "FF", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 1822.46, L: 1003, D: 33.3, p1: 643, p2: 75.6 },
+  { tag: "LT08504", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1828.2, L: 1004, D: 33, p1: 640, p2: 3.6 },
+  { tag: "LT08507", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1822.3, L: 1004, D: 33, p1: 509, p2: 0 },
+  { tag: "LT08510", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 2081.64, L: 1502, D: 21, p1: 656, p2: 84.1 },
+  { tag: "LT08511", comm: "FF", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 2024.32, L: 1501, D: 21, p1: 656, p2: 84.1 },
+  { tag: "LT08513", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1822.9, L: 501, D: 48.2, p1: 650, p2: 18.6 },
+  { tag: "LT08515", comm: "mA", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 2466.4, L: 510, D: 42.5, p1: 655.5, p2: 90.7 },
+  { tag: "LT08516", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1825.13, L: 501, D: 48.2, p1: 655.5, p2: 90.7 },
+  { tag: "LT09501", comm: "mA", model: "244LD-S1DDRSMB1C6-F123", wafer: "Groove", m: 1831.32, L: 502, D: 48.3, p1: 585.9, p2: 0 },
+  { tag: "LT09503", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 2149.76, L: 752, D: 42, p1: 610.3, p2: 0 },
+  { tag: "LT09506", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 2152.85, L: 752, D: 41.9, p1: 658.3, p2: 0 },
+  { tag: "LT09508", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1840.7, L: 504, D: 48, p1: 652.1, p2: 0 },
+  { tag: "LT10501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1818.88, L: 1502, D: 26.9, p1: 915, p2: 0 },
+  { tag: "LT10503", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1945.88, L: 1501, D: 21.2, p1: 945, p2: 0 },
+  { tag: "LT10506", comm: "FF", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1820.68, L: 1003, D: 33.4, p1: 850, p2: 0 },
+  { tag: "LT10509", comm: "mA", model: "244LD-OI1B2RSMB1C6-F123", wafer: "RF", m: 1819.2, L: 503, D: 48, p1: 799, p2: 0 },
+  { tag: "LT21501", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1818.05, L: 1002, D: 33.2, p1: 621.8, p2: 5.13 },
+  { tag: "LT21504", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1817.29, L: 1000, D: 33.4, p1: 611.7, p2: 5 },
+  { tag: "LT21510", comm: "mA", model: "244LD-SS1B1RSMH1C6-F123", wafer: "RF", m: 2024.58, L: 1002, D: 33.2, p1: 1221, p2: 4.81 },
+  { tag: "LT21514", comm: "mA", model: "244LD-SS1B1RSMH1C6-F123", wafer: "RF", m: 1822.1, L: 1003, D: 33.3, p1: 1323, p2: 12.26 },
+  { tag: "LT21520", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1821.33, L: 1002, D: 33.45, p1: 1329, p2: 3.3 },
+  { tag: "LT21551", comm: "mA", model: "244LD-KS1B2RSMB1C6-F123", wafer: "RF", m: 2094, L: 751, D: 42.2, p1: 1000, p2: 0 },
+  { tag: "LT21557", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2066.92, L: 750, D: 42.2, p1: 1000, p2: 0 },
+  { tag: "LT21558", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1821.21, L: 1003, D: 33.4, p1: 970, p2: 0 },
+  { tag: "LT31501", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1821.9, L: 1003, D: 33.4, p1: 602.8, p2: 0 },
+  { tag: "LT32511", comm: "mA", model: "244LD-KS1DDRBMH1C6-F123", wafer: "Groove", m: 2073, L: 200, D: 84.7, p1: 602.3, p2: 0 },
+  { tag: "LT80501", comm: "FF", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1720.51, L: 1502, D: 27, p1: 973, p2: 0 },
+  { tag: "LT80503", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 2024.86, L: 1002, D: 33.2, p1: 951, p2: 0 },
+  { tag: "LT80505", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 2025, L: 1002, D: 33, p1: 937, p2: 0 },
+  { tag: "LT81501", comm: "mA", model: "244LD-SS1B1RBMB1C6", wafer: "RF", m: 2153.5, L: 770, D: 42, p1: 639, p2: 0 },
+  { tag: "LT81503", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2186.87, L: 751, D: 42, p1: 680, p2: 0 },
+  { tag: "LT82501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1821.9, L: 1002, D: 33.3, p1: 939, p2: 0 },
+  { tag: "LT83501", comm: "mA", model: "244LD-OI1L1RSMB1C6-F123", wafer: "Lense", m: 2442.3, L: 502, D: 42.2, p1: 646, p2: 35.6 },
+  { tag: "LT83551", comm: "mA", model: "244LD-KS1L1RBMH1C6-F123", wafer: "Lense", m: 0, L: 0, D: 0, p1: 0, p2: 0, note: "Sheet geometry blank; recorded dry bench weights: m0%=1226 g, m100%=768.5 g", benchM0: 1226, benchM100: 768.5 },
+  { tag: "LT85501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1836.27, L: 502, D: 48.1, p1: 987, p2: 0 }
+];
+
+// Constants matching plant calibration Excel sheets
+const G_PLANT = 9.8067;
+const PI_PLANT = 22 / 7;
+
+const LAB_FIXED = { m: 2200, L: 1500, D: 33.7, Lch: 1700 };
+
+const LAB_DISP_PRESETS = {
+  default:    { m: 2200, L: 1500, D: 33.7, Lch: 1700 },
+  compact316: { m: 1824, L: 502,  D: 48.2, Lch: 700 },
+  std1000:    { m: 1822, L: 1003, D: 33.4, Lch: 1200 },
+  long2000:   { m: 2075, L: 2000, D: 26.8, Lch: 2200 },
+  ptfe:       { m: 2240, L: 1000, D: 36.0, Lch: 1200 },
+  wide200:    { m: 2073, L: 200,  D: 84.7, Lch: 400 }
+};
+
+// ============================================================================
+// APPLICATION STATE
+// ============================================================================
+const state = {
+  mode: 'lab',             // 'lab' | 'plant'
+  labPreset: 'water',      // 'water' | 'ammonia'
+  activeTagIdx: 0,
+  levelPct: 50.0,
+  rho1: 998.0,
+  rho2: 1.2,
+  tempC: 20.0,
+  m: 2200.0,               // gm
+  L: 1500.0,               // mm
+  D: 33.7,                 // mm
+  Lch: 1700.0,             // mm
+  // Calibrated reference
+  cal_F0: 0,
+  cal_F100: 0,
+  cal_rho1: 998.0,
+  cal_rho2: 1.2,
+  cal_tempC: 20.0,
+  cal_m: 2200.0,
+  cal_L: 1500.0,
+  cal_D: 33.7,
+  cal_V_cm3: 1338.55,
+  cal_FG: 21.5747,
+  lastChanged: 'init',
+  // Visual toggles
+  xray: false,
+  vectors: true,
+  lcdView: 0,
+  wavePhase: 0,
+  dispTop: 152,
+  dispBot: 382,
+  calc: {}
+};
+
+// ============================================================================
+// DROPDOWN POPULATION & SEARCH (GROUPED BY UNIT PREFIX)
+// ============================================================================
+function populateTagDropdown(filterText = '') {
+  const sel = document.getElementById('tag-select');
+  const q = filterText.trim().toUpperCase();
+  const currentTag = PLANT_TAGS[state.activeTagIdx]?.tag;
+
+  sel.innerHTML = '';
+  const groups = {};
+  PLANT_TAGS.forEach((t, idx) => {
+    if (q && !t.tag.includes(q) && !t.model.toUpperCase().includes(q) && !t.wafer.toUpperCase().includes(q)) return;
+    const unit = t.tag.slice(0, 4); // e.g., LT02, LT03, LT05...
+    if (!groups[unit]) groups[unit] = [];
+    groups[unit].push({ t, idx });
+  });
+
+  const keys = Object.keys(groups);
+  if (keys.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'No matching tags';
+    sel.appendChild(opt);
+    return;
+  }
+
+  keys.forEach(unit => {
+    const og = document.createElement('optgroup');
+    og.label = `Unit ${unit.slice(2)}`;
+    groups[unit].forEach(({ t, idx }) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = `${t.tag} (${t.comm} • L${t.L || '—'})`;
+      if (t.tag === currentTag) opt.selected = true;
+      og.appendChild(opt);
+    });
+    sel.appendChild(og);
+  });
+}
+
+function filterTagDropdown(val) {
+  populateTagDropdown(val);
+}
+
+function selectTagFromDropdown(val) {
+  if (val === '' || isNaN(parseInt(val, 10))) return;
+  loadPlantTag(parseInt(val, 10));
+}
+
+function stepTag(dir) {
+  const next = (state.activeTagIdx + dir + PLANT_TAGS.length) % PLANT_TAGS.length;
+  loadPlantTag(next);
+}
+
+// ============================================================================
+// MODE SWITCHING & LOADING
+// ============================================================================
+function switchMode(mode) {
+  state.mode = mode;
+  document.getElementById('tab-lab').classList.toggle('active', mode === 'lab');
+  document.getElementById('tab-plant').classList.toggle('active', mode === 'plant');
+
+  const isPlant = mode === 'plant';
+  document.getElementById('plant-meta-card').classList.toggle('hidden', !isPlant);
+  document.getElementById('lab-disp-preset-wrap').classList.toggle('hidden', isPlant);
+  document.getElementById('cal-table-card').classList.toggle('hidden', !isPlant);
+  document.getElementById('btn-prev-tag').classList.toggle('hidden', !isPlant);
+  document.getElementById('btn-next-tag').classList.toggle('hidden', !isPlant);
+  document.getElementById('lab-only-top').classList.toggle('hidden', isPlant);
+  document.getElementById('lab-cal-strip').classList.toggle('hidden', isPlant);
+  document.getElementById('svg-wafer-badge').style.display = isPlant ? 'block' : 'none';
+
+  if (isPlant) {
+    loadPlantTag(state.activeTagIdx);
+  } else {
+    resetGeneralLab();
+  }
+}
+
+function loadPlantTag(idx) {
+  state.activeTagIdx = idx;
+  state.mode = 'plant';
+  const t = PLANT_TAGS[idx];
+
+  // Ensure UI reflects plant mode
+  document.getElementById('tab-lab').classList.remove('active');
+  document.getElementById('tab-plant').classList.add('active');
+  document.getElementById('plant-meta-card').classList.remove('hidden');
+  document.getElementById('lab-disp-preset-wrap').classList.add('hidden');
+  document.getElementById('cal-table-card').classList.remove('hidden');
+  document.getElementById('btn-prev-tag').classList.remove('hidden');
+  document.getElementById('btn-next-tag').classList.remove('hidden');
+  document.getElementById('lab-only-top').classList.add('hidden');
+  document.getElementById('lab-cal-strip').classList.add('hidden');
+  document.getElementById('svg-wafer-badge').style.display = 'block';
+
+  // Sync dropdown selection
+  const sel = document.getElementById('tag-select');
+  if (sel.querySelector(`option[value="${idx}"]`)) sel.value = idx;
+
+  // Load exact sheet values
+  state.m = t.m;
+  state.L = t.L;
+  state.D = t.D;
+  state.rho1 = t.p1;
+  state.rho2 = t.p2;
+  state.Lch = t.L > 0 ? t.L + 200 : 1000;
+  state.tempC = 25;
+  state.levelPct = 50.0;
+
+  // Store calibrated reference from sheet
+  const ref = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t);
+  state.cal_F0 = ref.F0;
+  state.cal_F100 = ref.F100;
+  state.cal_rho1 = state.rho1;
+  state.cal_rho2 = state.rho2;
+  state.cal_tempC = state.tempC;
+  state.cal_m = state.m;
+  state.cal_L = state.L;
+  state.cal_D = state.D;
+  state.cal_V_cm3 = ref.V_cm3;
+  state.cal_FG = ref.FG;
+  state.lastChanged = 'tag';
+
+  // Update Metadata Card
+  document.getElementById('meta-tag-title').textContent = `TAG: ${t.tag}`;
+  document.getElementById('meta-model').textContent = t.model;
+  document.getElementById('meta-wafer-sig').textContent = `${t.wafer} | ${t.comm === 'FF' ? 'Foundation Fieldbus' : '4–20 mA HART'}`;
+
+  const commBadge = document.getElementById('meta-comm-badge');
+  commBadge.textContent = t.comm === 'FF' ? 'FF DIGITAL' : '4–20 mA';
+  commBadge.className = `badge ${t.comm === 'FF' ? 'b-ff' : 'b-cyan'}`;
+
+  const waferBadge = document.getElementById('meta-wafer-badge');
+  waferBadge.textContent = t.wafer;
+  document.getElementById('svg-wafer-txt').textContent = t.wafer.length > 10 ? 'NO T-TUBE' : t.wafer.toUpperCase();
+  document.getElementById('svg-amp-tag').textContent = t.tag;
+  document.getElementById('ctrl-card-title').textContent = `Parameters — ${t.tag}`;
+  document.getElementById('ctrl-status-tag').textContent = t.comm === 'FF' ? 'FF DIGITAL' : '4–20 mA';
+
+  syncAllInputs();
+}
+
+function resetTagToSheet() {
+  loadPlantTag(state.activeTagIdx);
+}
+
+function applyLabPreset(name) {
+  state.labPreset = name;
+  document.getElementById('btn-pre-water').className = `btn ${name === 'water' ? 'active-water' : ''}`;
+  document.getElementById('btn-pre-ammonia').className = `btn ${name === 'ammonia' ? 'active-ammonia' : ''}`;
+  const tagEl = document.getElementById('ctrl-status-tag');
+
+  state.levelPct = 50.0;
+
+  if (name === 'ammonia') {
+    state.rho1 = 682.0;
+    state.rho2 = 0.9;
+    state.tempC = -33.0;
+    tagEl.textContent = 'AMMONIA (NH₃)';
+    tagEl.style.color = '#2dd4bf';
+  } else {
+    state.rho1 = 998.0;
+    state.rho2 = 1.2;
+    state.tempC = 20.0;
+    tagEl.textContent = 'WATER (H₂O)';
+    tagEl.style.color = '#22d3ee';
+  }
+
+  document.getElementById('ctrl-card-title').textContent = 'Process Controls (General Lab)';
+  document.getElementById('svg-amp-tag').textContent = '244LD LAB';
+  calibrateToCurrent();
+  state.lastChanged = 'preset';
+  syncAllInputs();
+}
+
+function applyDisplacerPreset(key) {
+  const p = LAB_DISP_PRESETS[key];
+  if (!p) return;
+  state.m = p.m;
+  state.L = p.L;
+  state.D = p.D;
+  state.Lch = p.Lch;
+  state.lastChanged = 'D';
+  syncAllInputs();
+}
+
+function resetGeneralLab() {
+  state.xray = false;
+  state.vectors = true;
+  state.lcdView = 0;
+  state.m = LAB_FIXED.m;
+  state.L = LAB_FIXED.L;
+  state.D = LAB_FIXED.D;
+  state.Lch = LAB_FIXED.Lch;
+  const dispSel = document.getElementById('in-disp-preset');
+  if (dispSel) dispSel.value = 'default';
+  document.getElementById('pill-xray').classList.remove('active');
+  document.getElementById('svg-xray-layer').style.display = 'none';
+  document.getElementById('pill-vectors').classList.add('active');
+  document.getElementById('svg-vectors-layer').style.display = 'block';
+  applyLabPreset('water');
+}
+
+function calibrateToCurrent() {
+  const t = state.mode === 'plant' ? PLANT_TAGS[state.activeTagIdx] : null;
+  const ref = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t);
+  if (Math.abs(ref.F0 - ref.F100) < 0.001) return;
+  state.cal_F0 = ref.F0;
+  state.cal_F100 = ref.F100;
+  state.cal_rho1 = state.rho1;
+  state.cal_rho2 = state.rho2;
+  state.cal_tempC = state.tempC;
+  state.cal_m = state.m;
+  state.cal_L = state.L;
+  state.cal_D = state.D;
+  state.cal_V_cm3 = ref.V_cm3;
+  state.cal_FG = ref.FG;
+  state.lastChanged = 'cal';
+}
+
+function syncAllInputs() {
+  document.getElementById('in-level').value = state.levelPct;
+  document.getElementById('in-rho1').value = Math.max(200, Math.min(2000, state.rho1));
+  document.getElementById('num-rho1').value = state.rho1;
+  document.getElementById('in-rho2').value = Math.max(0, Math.min(500, state.rho2));
+  document.getElementById('num-rho2').value = state.rho2;
+  document.getElementById('in-temp').value = Math.max(-196, Math.min(500, state.tempC));
+  document.getElementById('num-temp').value = state.tempC;
+  document.getElementById('in-mass').value = Math.max(200, Math.min(4000, state.m));
+  document.getElementById('num-mass').value = Number(state.m.toFixed(1));
+  document.getElementById('in-len').value = Math.max(150, Math.min(3000, state.L));
+  document.getElementById('num-len').value = Number(state.L.toFixed(1));
+  document.getElementById('in-diam').value = Math.max(10, Math.min(120, state.D));
+  document.getElementById('num-diam').value = Number(state.D.toFixed(2));
+  document.getElementById('in-lch').value = Math.max(250, Math.min(3600, state.Lch));
+  document.getElementById('num-lch').value = Math.round(state.Lch);
+
+  // Sync linked Displacer Volume (cm³) and Displacer Density (kg/m³)
+  const vCm3 = PI_PLANT * Math.pow(state.D / 2, 2) * state.L / 1000;
+  const rhoDisp = vCm3 > 0 ? (state.m / vCm3) * 1000 : 0;
+  document.getElementById('in-vol').value = Math.max(100, Math.min(3000, Math.round(vCm3)));
+  document.getElementById('num-vol').value = Math.round(vCm3);
+  document.getElementById('in-rhodisp').value = Math.max(400, Math.min(8000, Math.round(rhoDisp)));
+  document.getElementById('num-rhodisp').value = Math.round(rhoDisp);
+}
+
+function setLevel(val) {
+  state.levelPct = Math.max(0, Math.min(100, parseFloat(val) || 0));
+  state.lastChanged = 'level';
+  document.getElementById('in-level').value = state.levelPct;
+}
+
+function setParam(key, val) {
+  const num = parseFloat(val);
+  if (isNaN(num)) return;
+  state[key] = Math.max(key === 'tempC' ? -196 : 0, num);
+  if (state.mode === 'lab' && ['m', 'L', 'D', 'Lch'].includes(key)) {
+    const dispSel = document.getElementById('in-disp-preset');
+    if (dispSel) dispSel.value = 'custom';
+  }
+  state.lastChanged = key;
+  syncAllInputs();
+}
+
+function setDisplacerDensity(val) {
+  const rhoD = parseFloat(val);
+  if (isNaN(rhoD) || rhoD <= 0) return;
+  const vCm3 = PI_PLANT * Math.pow(state.D / 2, 2) * state.L / 1000;
+  if (vCm3 <= 0) return;
+  // Hold current volume fixed -> adjust displacer mass m = rho_disp * V
+  state.m = Math.max(100, Math.min(4000, (rhoD * vCm3) / 1000));
+  if (state.mode === 'lab') {
+    const dispSel = document.getElementById('in-disp-preset');
+    if (dispSel) dispSel.value = 'custom';
+  }
+  state.lastChanged = 'm';
+  syncAllInputs();
+}
+
+function setDisplacerVolume(val) {
+  const vTarget = parseFloat(val);
+  if (isNaN(vTarget) || vTarget <= 0) return;
+  if (state.L <= 0) state.L = 500;
+  // Hold current length L fixed -> solve diameter D from V = (pi/4) * D^2 * L / 1000
+  const dNew = Math.sqrt((4000 * vTarget) / (PI_PLANT * state.L));
+  state.D = Math.max(10, Math.min(120, dNew));
+  if (state.mode === 'lab') {
+    const dispSel = document.getElementById('in-disp-preset');
+    if (dispSel) dispSel.value = 'custom';
+  }
+  state.lastChanged = 'D';
+  syncAllInputs();
+}
+
+// ============================================================================
+// EXACT PHYSICS ENGINE (MATCHING PLANT EXCEL SHEETS & MI EML0710 G)
+// ============================================================================
+function computeGeometryForces(m, L, D, p1, p2, tagObj) {
+  const isBenchFallback = tagObj && tagObj.benchM0 && (m <= 0 || L <= 0 || D <= 0);
+  if (isBenchFallback) {
+    const F0 = (tagObj.benchM0 / 1000) * G_PLANT;
+    const F100 = (tagObj.benchM100 / 1000) * G_PLANT;
+    const F50 = (F0 + F100) / 2;
+    return {
+      isBenchFallback: true,
+      V_cm3: 0, V_m3: 0,
+      FG: F0, F0, F50, F100,
+      FA_range: F0 - F100
+    };
+  }
+  const V_cm3 = PI_PLANT * Math.pow(D / 2, 2) * L / 1000;
+  const V_m3 = V_cm3 * 1e-6;
+  const FG = (m / 1000) * G_PLANT;
+  const F0 = FG - V_m3 * G_PLANT * p2;
+  const F100 = FG - V_m3 * G_PLANT * p1;
+  const F50 = (F0 + F100) / 2;
+  const FA_range = F0 - F100;
+  return { isBenchFallback: false, V_cm3, V_m3, FG, F0, F50, F100, FA_range };
+}
+
+function computePhysics() {
+  const t = state.mode === 'plant' ? PLANT_TAGS[state.activeTagIdx] : null;
+  const comm = t ? t.comm : 'mA';
+  const gData = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t);
+  const f = state.levelPct / 100;
+
+  // Thermal expansion & effective liquid density (ΔT = 0 at T === cal_tempC -> exact sheet match)
+  const dT = state.tempC - state.cal_tempC;
+  const betaLiq = state.rho1 < 720 ? 0.00245 : 0.00021; // /°C
+  const alpha3 = 4.95e-5; // 3*alpha for stainless steel /°C
+  const rho1_eff = Math.max(50, state.rho1 * (1 - betaLiq * dT));
+  const V_eff_cm3 = gData.V_cm3 * (1 + alpha3 * dT);
+  const V_eff_m3 = V_eff_cm3 * 1e-6;
+  const dRho_T = rho1_eff - state.rho1;
+  const dV_T = V_eff_cm3 - gData.V_cm3;
+
+  // Wetted & vapor-displaced volumes
+  const L_eff = state.L > 0 ? state.L : 1000;
+  const h_x = f * L_eff;
+  const Vx_cm3 = V_eff_cm3 * f;
+  const Vgas_cm3 = V_eff_cm3 - Vx_cm3;
+  const Vx_m3 = Vx_cm3 * 1e-6;
+  const Vgas_m3 = Vgas_cm3 * 1e-6;
+
+  // Effective 0% / 100% process forces including thermal shift
+  const F0_proc = gData.isBenchFallback ? gData.F0 : (gData.FG - V_eff_m3 * G_PLANT * state.rho2);
+  const F100_proc = gData.isBenchFallback ? gData.F100 : (gData.FG - V_eff_m3 * G_PLANT * rho1_eff);
+  const FA_liq = gData.isBenchFallback ? (f * gData.FA_range) : (Vx_m3 * rho1_eff * G_PLANT);
+  const FA_gas = gData.isBenchFallback ? 0 : (Vgas_m3 * state.rho2 * G_PLANT);
+
+  let FA_actual, F_eff_raw;
+  if (gData.isBenchFallback) {
+    FA_actual = FA_liq;
+    F_eff_raw = gData.F0 - FA_actual;
+  } else {
+    FA_actual = FA_liq + FA_gas;
+    F_eff_raw = gData.FG - FA_actual;
+  }
+
+  const isFloating = !gData.isBenchFallback && F_eff_raw <= 0 && gData.FG > 0;
+  const F_eff = Math.max(0, F_eff_raw);
+  const m_eff = (F_eff / G_PLANT) * 1000;
+  const rho_disp = V_eff_m3 > 0 ? (state.m / 1000) / V_eff_m3 : 0;
+
+  // Indicated % from calibrated reference (cal_F0, cal_F100)
+  const calSpan = state.cal_F0 - state.cal_F100;
+  const indPct = Math.abs(calSpan) > 0.0001
+    ? ((state.cal_F0 - F_eff) / calSpan) * 100
+    : 0;
+
+  const trueMm = f * L_eff;
+  const errPct = indPct - state.levelPct;
+  const errMm = (errPct / 100) * L_eff;
+
+  // Thermal model (MI EML0710 G)
+  const tSens = 25 + 0.52 * (state.tempC - 25);
+  const tElec = 25 + 0.28 * (state.tempC - 25);
+
+  // Ch. 12 Diagnostics
+  const diags = [];
+  let hasCrit = false;
+
+  if (gData.isBenchFallback) {
+    diags.push({ code: 'LT83551 BENCH MODE', sev: 'warn', msg: 'Using recorded dry weights (1226g / 768.5g)' });
+  }
+  if (!gData.isBenchFallback && state.rho1 <= state.rho2) {
+    diags.push({ code: 'INVALID DENSITY', sev: 'warn', msg: 'ρ1 must exceed ρ2' });
+  }
+  if (state.L > 0 && state.Lch < state.L + 40) {
+    diags.push({ code: 'CHAMBER CLEARANCE', sev: 'warn', msg: `Lch (${state.Lch}mm) < L+40mm` });
+  }
+  if (!gData.isBenchFallback && gData.FA_range > 0 && (gData.FA_range < 2.0 || gData.FA_range > 20.0)) {
+    diags.push({ code: 'SPAN OUT OF 2..20N', sev: 'warn', msg: `FA range = ${gData.FA_range.toFixed(2)} N` });
+  }
+  if (gData.FG > 40.0) {
+    diags.push({ code: 'Err 4: FG > 40 N', sev: 'warn', msg: `Displacer weight ${gData.FG.toFixed(1)} N exceeds 40 N` });
+  }
+
+  if (tSens > 150 || tSens < -60) {
+    hasCrit = true;
+    diags.push({ code: 'Err 5: SENS TEMP LIMIT', sev: 'crit', msg: `Sensor ${tSens.toFixed(1)}°C (Fault)` });
+  } else if (tSens > 120 || tSens < -50) {
+    diags.push({ code: 'Err 5: SENS TEMP LIMIT', sev: 'warn', msg: `Sensor ${tSens.toFixed(1)}°C near limit` });
+  }
+  if (tElec > 85 || tElec < -40) {
+    diags.push({ code: 'Err 6: ELEC TEMP LIMIT', sev: 'warn', msg: `Electronics ${tElec.toFixed(1)}°C out of limit` });
+  }
+  if (indPct < -3.0 || indPct > 110.0) {
+    diags.push({ code: 'Err 8: PV OUT OF LIMIT', sev: 'warn', msg: `PV ${indPct.toFixed(1)}% outside -3..110%` });
+  }
+  if (isFloating) {
+    diags.push({ code: 'Err 20: DISPL. TOO LIGHT', sev: 'warn', msg: 'Displacer floating / chain slack' });
+  }
+
+  // Output Signal (mA vs FF)
+  const iRaw = 4.0 + 16.0 * (indPct / 100);
+  let iOut = iRaw;
+  let ffStatus = 'GOOD';
+  if (hasCrit) {
+    iOut = 24.0;
+    ffStatus = 'BAD';
+  } else if (iRaw < 3.8) {
+    iOut = 3.8;
+    ffStatus = 'UNCERTAIN';
+    if (comm === 'mA') diags.push({ code: 'Err 10: ANALOG SATUR', sev: 'warn', msg: 'Saturated low (3.80 mA)' });
+  } else if (iRaw > 20.5) {
+    iOut = 20.5;
+    ffStatus = 'UNCERTAIN';
+    if (comm === 'mA') diags.push({ code: 'Err 10: ANALOG SATUR', sev: 'warn', msg: 'Saturated high (20.50 mA)' });
+  } else if (diags.length > 0) {
+    ffStatus = 'UNCERTAIN';
+  }
+
+  // Sheet Match check (Plant mode)
+  let sheetModified = false;
+  if (t) {
+    sheetModified = Math.abs(state.m - t.m) > 0.05 || Math.abs(state.L - t.L) > 0.5 ||
+      Math.abs(state.D - t.D) > 0.05 || Math.abs(state.rho1 - t.p1) > 0.05 || Math.abs(state.rho2 - t.p2) > 0.05;
+  }
+  const calDrift = Math.abs(state.cal_F0 - F0_proc) > 0.02 || Math.abs(state.cal_F100 - F100_proc) > 0.02;
+
+  const twistDeg = (F_eff / 40.0) * 3.6;
+  const bridgeMv = (F_eff / 40.0) * 20.0;
+
+  state.calc = {
+    comm, gData, FA_actual, FA_liq, FA_gas, F_eff, m_eff, isFloating,
+    indPct, trueMm, errPct, errMm, iOut, ffStatus,
+    tSens, tElec, twistDeg, bridgeMv,
+    diags, hasCrit, sheetModified, calDrift,
+    dT, betaLiq, alpha3, rho1_eff, dRho_T, V_eff_cm3, V_eff_m3, dV_T,
+    h_x, Vx_cm3, Vgas_cm3, Vx_m3, Vgas_m3, rho_disp, calSpan, F0_proc, F100_proc
+  };
+}
+
+// ============================================================================
+// LIVE CALCULATION ENGINE & PHYSICS BREAKDOWN RENDERER
+// ============================================================================
+function updateCalcEngine() {
+  const c = state.calc;
+  const g = c.gData;
+  const f = state.levelPct / 100;
+  const L_eff = state.L > 0 ? state.L : 1000;
+
+  // Highlight active step cards based on lastChanged
+  const activeMap = {
+    level: [3, 4, 6],
+    rho1: [4, 6],
+    rho2: [4, 6],
+    tempC: [2, 4, 6],
+    m: [1, 4, 6],
+    L: [1, 3, 4, 6],
+    D: [1, 3, 4, 6],
+    Lch: [3],
+    cal: [5, 6],
+    preset: [5, 6],
+    tag: [1, 5, 6],
+    init: []
+  };
+  const actSteps = activeMap[state.lastChanged] || [];
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById(`step-card-${i}`);
+    if (el) el.classList.toggle('step-active', actSteps.includes(i));
+  }
+
+  // 1. "What Just Changed?" Live Cause-and-Effect Banner
+  const tagEl = document.getElementById('cause-tag');
+  const txtEl = document.getElementById('cause-text');
+  const dRho1 = state.rho1 - state.cal_rho1;
+  const dRho2 = state.rho2 - state.cal_rho2;
+  const sgn = (v, dec = 1) => `${v >= 0 ? '+' : ''}${v.toFixed(dec)}`;
+
+  if (state.lastChanged === 'rho1') {
+    tagEl.textContent = 'HEAVY DENSITY ρ₁';
+    if (Math.abs(dRho1) < 0.05) {
+      txtEl.innerHTML = `Liquid Density <strong>&rho;<sub>1</sub> = ${state.rho1.toFixed(1)} kg/m³</strong> matches calibrated <strong>&rho;<sub>1,cal</sub></strong> &rarr; Buoyancy F<sub>A</sub> matches calibration &rarr; <span class="c-ok">Zero density drift</span>.`;
+    } else if (dRho1 > 0) {
+      txtEl.innerHTML = `Liquid Density <strong>&rho;<sub>1</sub></strong> increased above calibrated &rho;<sub>1,cal</sub> (<span class="c-warn">${sgn(dRho1)} kg/m³</span>) &rarr; Submerged liquid produces <strong>MORE</strong> upward buoyancy F<sub>A</sub> (<strong>${c.FA_actual.toFixed(2)} N</strong>) &rarr; Net suspension weight F<sub>eff</sub> drops (<strong>${c.F_eff.toFixed(2)} N</strong>) &rarr; Torque tube relaxes &rarr; Transmitter interprets lighter weight as <strong>HIGHER</strong> level (<span class="c-warn">${sgn(c.errPct)}% error</span>).`;
+    } else {
+      txtEl.innerHTML = `Liquid Density <strong>&rho;<sub>1</sub></strong> decreased below calibrated &rho;<sub>1,cal</sub> (<span class="c-warn">${sgn(dRho1)} kg/m³</span>) &rarr; Submerged liquid produces <strong>LESS</strong> upward buoyancy F<sub>A</sub> (<strong>${c.FA_actual.toFixed(2)} N</strong>) &rarr; Net suspension weight F<sub>eff</sub> rises (<strong>${c.F_eff.toFixed(2)} N</strong>) &rarr; Torque tube twists harder &rarr; Transmitter interprets heavier weight as <strong>LOWER</strong> level (<span class="c-warn">${sgn(c.errPct)}% error</span>).`;
+    }
+  } else if (state.lastChanged === 'rho2') {
+    tagEl.textContent = 'VAPOR DENSITY ρ₂';
+    if (Math.abs(dRho2) < 0.05) {
+      txtEl.innerHTML = `Vapor/Gas Density <strong>&rho;<sub>2</sub> = ${state.rho2.toFixed(1)} kg/m³</strong> matches calibrated <strong>&rho;<sub>2,cal</sub></strong> &rarr; Unsubmerged buoyancy matches calibration.`;
+    } else if (dRho2 > 0) {
+      txtEl.innerHTML = `Vapor/Gas Density <strong>&rho;<sub>2</sub></strong> above the liquid increased (<span class="c-warn">${sgn(dRho2)} kg/m³</span>) &rarr; Unsubmerged portion (V &minus; V<sub>x</sub> = <strong>${c.Vgas_cm3.toFixed(1)} cm³</strong>) gains extra buoyancy F<sub>A,gas</sub> = <strong>${c.FA_gas.toFixed(3)} N</strong> &rarr; Net force F<sub>eff</sub> decreases (strongest near 0% level) &rarr; Causes an <strong>upward zero-shift</strong> (<span class="c-warn">${sgn(c.errPct)}%</span>).`;
+    } else {
+      txtEl.innerHTML = `Vapor/Gas Density <strong>&rho;<sub>2</sub></strong> decreased (<span class="c-warn">${sgn(dRho2)} kg/m³</span>) &rarr; Unsubmerged portion loses gas buoyancy &rarr; Net force F<sub>eff</sub> increases &rarr; Causes a <strong>downward zero-shift</strong> (<span class="c-warn">${sgn(c.errPct)}%</span>).`;
+    }
+  } else if (state.lastChanged === 'tempC') {
+    tagEl.textContent = 'TEMPERATURE T';
+    txtEl.innerHTML = `Liquid Temperature shifted by <span class="c-warn">${sgn(c.dT)} &deg;C</span> from T<sub>cal</sub> (${state.cal_tempC.toFixed(0)} &deg;C) &rarr; Thermal expansion adjusts effective liquid density to <strong>&rho;<sub>1,eff</sub> = ${c.rho1_eff.toFixed(1)} kg/m³</strong> (${sgn(c.dRho_T)} kg/m³) and displacer volume to <strong>V<sub>eff</sub> = ${c.V_eff_cm3.toFixed(2)} cm³</strong>, while heat conducts through wafer/heat sink 128 to Sensor <strong>${c.tSens.toFixed(1)} &deg;C</strong> &amp; Electronics <strong>${c.tElec.toFixed(1)} &deg;C</strong>.`;
+  } else if (state.lastChanged === 'D' || state.lastChanged === 'L') {
+    tagEl.textContent = 'DISPLACER GEOMETRY';
+    txtEl.innerHTML = `Displacer Volume <strong>V = (&pi;/4)&middot;D²&middot;L = ${g.V_cm3.toFixed(2)} cm³</strong> changed (vs V<sub>cal</sub> = ${state.cal_V_cm3.toFixed(2)} cm³) &rarr; Larger volume displaces more fluid per mm of level &rarr; Stronger buoyancy F<sub>A</sub> (<strong>${c.FA_actual.toFixed(2)} N</strong>) &rarr; Changes span &amp; apparent weight F<sub>eff</sub> = <strong>${c.F_eff.toFixed(2)} N</strong>.`;
+  } else if (state.lastChanged === 'm') {
+    tagEl.textContent = 'DISPLACER MASS m';
+    txtEl.innerHTML = `Displacer Mass changed to <strong>${state.m.toFixed(1)} gm</strong> (F<sub>G</sub> = <strong>${g.FG.toFixed(2)} N</strong> vs F<sub>G,cal</sub> = ${state.cal_FG.toFixed(2)} N) &rarr; Shifts net suspension force F<sub>eff</sub> directly by <strong>${sgn(g.FG - state.cal_FG, 2)} N</strong> &rarr; Creates a constant zero offset (<span class="c-warn">${sgn(c.errPct)}%</span>) until recalibrated.`;
+  } else if (state.lastChanged === 'level') {
+    tagEl.textContent = 'LIQUID LEVEL h';
+    txtEl.innerHTML = `Liquid Level moved to <strong>${state.levelPct.toFixed(1)}% (${c.trueMm.toFixed(0)} mm)</strong> &rarr; Submerged volume V<sub>x</sub> = <strong>${c.Vx_cm3.toFixed(1)} cm³</strong> &rarr; Archimedes buoyancy F<sub>A</sub> = <strong>${c.FA_actual.toFixed(2)} N</strong> &rarr; Net torque tube force F<sub>eff</sub> = <strong>${c.F_eff.toFixed(2)} N</strong> &rarr; Output = <strong>${c.comm === 'FF' ? c.indPct.toFixed(2) + '% FF' : c.iOut.toFixed(2) + ' mA'}</strong>.`;
+  } else if (state.lastChanged === 'cal') {
+    tagEl.textContent = 'RECALIBRATED';
+    txtEl.innerHTML = `Transmitter 0% / 100% reference synced to current process: <strong>F<sub>0,cal</sub> = ${state.cal_F0.toFixed(2)} N</strong>, <strong>F<sub>100,cal</sub> = ${state.cal_F100.toFixed(2)} N</strong> (Span <strong>${c.calSpan.toFixed(2)} N</strong>) &rarr; <span class="c-ok">Indicated level now matches True Level (${state.levelPct.toFixed(1)}%)</span>.`;
+  } else {
+    tagEl.textContent = 'LIVE PHYSICS';
+    txtEl.innerHTML = `At <strong>${state.levelPct.toFixed(1)}%</strong> level (<strong>${c.trueMm.toFixed(0)} mm</strong>), the displacer experiences <strong>F<sub>A</sub> = ${c.FA_actual.toFixed(2)} N</strong> upward buoyancy against <strong>F<sub>G</sub> = ${g.FG.toFixed(2)} N</strong> dry weight, leaving <strong>F<sub>eff</sub> = ${c.F_eff.toFixed(2)} N</strong> on the torque tube &rarr; <strong>${c.indPct.toFixed(1)}%</strong> (${c.comm === 'FF' ? 'FF ' + c.ffStatus : c.iOut.toFixed(2) + ' mA'}).`;
+  }
+
+  // 2. STEP 1: Displacer Volume & Dry Weight
+  const sinkOk = !c.isFloating && (c.rho_disp > c.rho1_eff || g.isBenchFallback);
+  document.getElementById('step-1-body').innerHTML = `
+    <div class="eq-block">
+      <div class="eq-sym">V = (&pi;/4) &times; D&sup2; &times; L</div>
+      <div class="eq-sub">= (22/28) &times; ${state.D.toFixed(1)}&sup2; &times; ${state.L.toFixed(0)} / 1000 = <span class="eq-res">${g.V_cm3.toFixed(2)} cm&sup3;</span> (${g.V_m3.toExponential(3)} m&sup3;)</div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">F<sub>G</sub> = m &times; g &nbsp;(g = 9.8067 m/s&sup2;)</div>
+      <div class="eq-sub">= ${(state.m / 1000).toFixed(4)} kg &times; 9.8067 = <span class="eq-res">${g.FG.toFixed(3)} N</span></div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">&rho;<sub>disp</sub> = m / V &nbsp;(Sink Check: &rho;<sub>disp</sub> &gt; &rho;<sub>1,eff</sub>)</div>
+      <div class="eq-sub">= <strong>${c.rho_disp.toFixed(0)} kg/m&sup3;</strong> vs ${c.rho1_eff.toFixed(0)} kg/m&sup3; &rarr; <span class="${sinkOk ? 'eq-ok' : 'eq-crit'}">${sinkOk ? 'SINKS (OK)' : 'FLOATS (FAULT)'}</span></div>
+    </div>
+  `;
+
+  // 3. STEP 2: Temperature & Thermal Effects
+  const dTCls = Math.abs(c.dT) > 0.1 ? 'eq-warn' : 'eq-ok';
+  document.getElementById('step-2-body').innerHTML = `
+    <div class="eq-block">
+      <div class="eq-sym">&Delta;T = T &minus; T<sub>cal</sub></div>
+      <div class="eq-sub">= ${state.tempC.toFixed(1)} &minus; ${state.cal_tempC.toFixed(1)} = <span class="${dTCls}">${sgn(c.dT)} &deg;C</span></div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">&rho;<sub>1,eff</sub> = &rho;<sub>1</sub> &times; [1 &minus; &beta;<sub>liq</sub>&middot;&Delta;T] &nbsp;(&beta; = ${c.betaLiq.toFixed(5)} /&deg;C)</div>
+      <div class="eq-sub">= ${state.rho1.toFixed(1)} &times; [1 &minus; ${(c.betaLiq * c.dT).toFixed(5)}] = <span class="eq-res">${c.rho1_eff.toFixed(2)} kg/m&sup3;</span> (&Delta;&rho;<sub>T</sub> = ${sgn(c.dRho_T, 2)})</div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">V<sub>eff</sub> = V &times; [1 + 3&alpha;&middot;&Delta;T] &nbsp;|&nbsp; Housing Heat Transfer</div>
+      <div class="eq-sub">V<sub>eff</sub> = <span class="eq-res">${c.V_eff_cm3.toFixed(2)} cm&sup3;</span> | T<sub>sens</sub>=${c.tSens.toFixed(1)}&deg;C, T<sub>elec</sub>=${c.tElec.toFixed(1)}&deg;C</div>
+    </div>
+  `;
+
+  // 4. STEP 3: Submerged Liquid & Vapor Volumes
+  document.getElementById('step-3-body').innerHTML = `
+    <div class="eq-block">
+      <div class="eq-sym">h<sub>x</sub> = clamp(h, 0, L) = (Level% / 100) &times; L</div>
+      <div class="eq-sub">= (${state.levelPct.toFixed(1)}% / 100) &times; ${L_eff.toFixed(0)} mm = <span class="eq-res">${c.h_x.toFixed(1)} mm</span></div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">V<sub>x</sub> = V<sub>eff</sub> &times; (h<sub>x</sub> / L) &nbsp;(Submerged in Liquid)</div>
+      <div class="eq-sub">= ${c.V_eff_cm3.toFixed(2)} &times; ${f.toFixed(3)} = <span class="eq-res">${c.Vx_cm3.toFixed(2)} cm&sup3;</span></div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">V<sub>gas</sub> = V<sub>eff</sub> &minus; V<sub>x</sub> &nbsp;(Exposed to Vapor/Gas)</div>
+      <div class="eq-sub">= ${c.V_eff_cm3.toFixed(2)} &minus; ${c.Vx_cm3.toFixed(2)} = <span class="eq-res">${c.Vgas_cm3.toFixed(2)} cm&sup3;</span></div>
+    </div>
+  `;
+
+  // 5. STEP 4: Archimedes Buoyancy & Net Torque Tube Force
+  document.getElementById('step-4-body').innerHTML = `
+    <div class="eq-block">
+      <div class="eq-sym">F<sub>A,liq</sub> = V<sub>x</sub> &times; &rho;<sub>1,eff</sub> &times; g &nbsp;|&nbsp; F<sub>A,gas</sub> = V<sub>gas</sub> &times; &rho;<sub>2</sub> &times; g</div>
+      <div class="eq-sub">F<sub>A,liq</sub> = <span class="eq-res">${c.FA_liq.toFixed(3)} N</span> &nbsp;|&nbsp; F<sub>A,gas</sub> = <span class="eq-res">${c.FA_gas.toFixed(3)} N</span></div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">F<sub>A</sub> = F<sub>A,liq</sub> + F<sub>A,gas</sub> &nbsp;(Total Upward Buoyancy)</div>
+      <div class="eq-sub">= ${c.FA_liq.toFixed(3)} + ${c.FA_gas.toFixed(3)} = <span class="eq-res">${c.FA_actual.toFixed(3)} N</span></div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">F<sub>eff</sub> = F<sub>G</sub> &minus; F<sub>A</sub> &nbsp;|&nbsp; m<sub>app</sub> = F<sub>eff</sub> / g</div>
+      <div class="eq-sub">= ${g.FG.toFixed(3)} &minus; ${c.FA_actual.toFixed(3)} = <span class="${c.isFloating ? 'eq-crit' : 'eq-ok'}">${c.F_eff.toFixed(3)} N</span> (${c.m_eff.toFixed(1)} gm)</div>
+    </div>
+  `;
+
+  // 6. STEP 5: Stored Transmitter Calibration Reference
+  document.getElementById('step-5-body').innerHTML = `
+    <div class="eq-block">
+      <div class="eq-sym">F<sub>0,cal</sub> = F<sub>G,cal</sub> &minus; V<sub>cal</sub>&middot;&rho;<sub>2,cal</sub>&middot;g &nbsp;(Stored 0% Weight)</div>
+      <div class="eq-sub">= <span class="eq-res">${state.cal_F0.toFixed(3)} N</span> &nbsp;(&rho;<sub>2,cal</sub> = ${state.cal_rho2.toFixed(1)} kg/m&sup3;)</div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">F<sub>100,cal</sub> = F<sub>G,cal</sub> &minus; V<sub>cal</sub>&middot;&rho;<sub>1,cal</sub>&middot;g &nbsp;(Stored 100% Weight)</div>
+      <div class="eq-sub">= <span class="eq-res">${state.cal_F100.toFixed(3)} N</span> &nbsp;(&rho;<sub>1,cal</sub> = ${state.cal_rho1.toFixed(1)} kg/m&sup3;)</div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">&Delta;F<sub>span</sub> = F<sub>0,cal</sub> &minus; F<sub>100,cal</sub> &nbsp;(Active Force Window)</div>
+      <div class="eq-sub">= ${state.cal_F0.toFixed(3)} &minus; ${state.cal_F100.toFixed(3)} = <span class="eq-res">${c.calSpan.toFixed(3)} N</span> (Actual F<sub>eff</sub> = ${c.F_eff.toFixed(2)} N)</div>
+    </div>
+  `;
+
+  // 7. STEP 6: Final Transmitter Level Output & Error
+  const errCls = Math.abs(c.errPct) < 0.25 ? 'eq-ok' : 'eq-warn';
+  const outEq = c.comm === 'FF'
+    ? `FF Digital PV = <span class="eq-res">${c.indPct.toFixed(2)}%</span> (Status: ${c.ffStatus})`
+    : `I<sub>out</sub> = 4 + 16&times;(${c.indPct.toFixed(2)}/100) = <span class="${c.hasCrit ? 'eq-crit' : 'eq-ok'}">${c.iOut.toFixed(2)} mA</span>`;
+  document.getElementById('step-6-body').innerHTML = `
+    <div class="eq-block">
+      <div class="eq-sym">L<sub>ind</sub>(%) = [(F<sub>0,cal</sub> &minus; F<sub>eff</sub>) / &Delta;F<sub>span</sub>] &times; 100%</div>
+      <div class="eq-sub">= [(${state.cal_F0.toFixed(2)} &minus; ${c.F_eff.toFixed(2)}) / ${c.calSpan.toFixed(2)}] &times; 100 = <span class="eq-res">${c.indPct.toFixed(2)} %</span></div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">Err = L<sub>ind</sub> &minus; L<sub>true</sub> &nbsp;(True = ${state.levelPct.toFixed(1)}%)</div>
+      <div class="eq-sub">= ${c.indPct.toFixed(2)} &minus; ${state.levelPct.toFixed(1)} = <span class="${errCls}">${sgn(c.errPct, 2)} % (${sgn(c.errMm, 1)} mm)</span></div>
+    </div>
+    <div class="eq-block">
+      <div class="eq-sym">${c.comm === 'FF' ? 'Foundation Fieldbus Output' : 'Analog 4–20 mA Output (NAMUR NE43)'}</div>
+      <div class="eq-sub">${outEq}</div>
+    </div>
+  `;
+
+  // 8. 4-Card Parameter Sensitivity & Drift Breakdown
+  const spanSafe = Math.abs(c.calSpan) > 0.001 ? c.calSpan : 1;
+  const Vcal_m3 = state.cal_V_cm3 * 1e-6;
+
+  // Isolated error contributions
+  const errRho1Pct = ((Vcal_m3 * f * (state.rho1 - state.cal_rho1) * G_PLANT) / spanSafe) * 100;
+  const errRho2Pct = ((Vcal_m3 * (1 - f) * (state.rho2 - state.cal_rho2) * G_PLANT) / spanSafe) * 100;
+  const errTempPct = ((c.V_eff_m3 * f * c.dRho_T * G_PLANT + (c.V_eff_m3 - g.V_m3) * (f * state.rho1 + (1 - f) * state.rho2) * G_PLANT) / spanSafe) * 100;
+  const errGeomPct = ((((g.V_m3 - Vcal_m3) * (f * state.cal_rho1 + (1 - f) * state.cal_rho2) * G_PLANT) - (g.FG - state.cal_FG)) / spanSafe) * 100;
+
+  document.getElementById('sens-rho1').innerHTML = `
+    <div class="sens-head">
+      <span class="sens-title">A. Heavy Liquid Density (&rho;<sub>1</sub>)</span>
+      <span class="badge ${Math.abs(dRho1) > 0.1 ? 'b-warn' : 'b-ok'}">${sgn(dRho1)} kg/m&sup3;</span>
+    </div>
+    <div class="sens-vals"><span>Cal: <strong>${state.cal_rho1.toFixed(1)}</strong></span><span>Eff: <strong>${c.rho1_eff.toFixed(1)}</strong> kg/m&sup3;</span></div>
+    <div class="sens-chain">&uarr;&rho;<sub>1</sub> &rarr; &uarr;F<sub>A,liq</sub> &rarr; &darr;F<sub>eff</sub> &rarr; &uarr;Indicated Level</div>
+    <div class="sens-impact"><span>&rho;<sub>1</sub> Drift Error:</span><span class="${Math.abs(errRho1Pct) > 0.1 ? 'eq-warn' : 'eq-ok'}">${sgn(errRho1Pct, 2)}%</span></div>
+  `;
+
+  document.getElementById('sens-rho2').innerHTML = `
+    <div class="sens-head">
+      <span class="sens-title">B. Vapor / Gas Density (&rho;<sub>2</sub>)</span>
+      <span class="badge ${Math.abs(dRho2) > 0.1 ? 'b-warn' : 'b-ok'}">${sgn(dRho2)} kg/m&sup3;</span>
+    </div>
+    <div class="sens-vals"><span>Cal: <strong>${state.cal_rho2.toFixed(1)}</strong></span><span>Now: <strong>${state.rho2.toFixed(1)}</strong> kg/m&sup3;</span></div>
+    <div class="sens-chain">&uarr;&rho;<sub>2</sub> &rarr; &uarr;F<sub>A,gas</sub> on dry part &rarr; &darr;F<sub>eff</sub> &rarr; &uarr;Zero Shift</div>
+    <div class="sens-impact"><span>&rho;<sub>2</sub> Zero-Shift:</span><span class="${Math.abs(errRho2Pct) > 0.1 ? 'eq-warn' : 'eq-ok'}">${sgn(errRho2Pct, 2)}%</span></div>
+  `;
+
+  const tAlarm = c.tSens > 150 || c.tSens < -60 ? 'CRIT' : (c.tSens > 120 || c.tElec > 85 ? 'WARN' : 'OK');
+  document.getElementById('sens-temp').innerHTML = `
+    <div class="sens-head">
+      <span class="sens-title">C. Liquid Temperature (T)</span>
+      <span class="badge ${tAlarm === 'CRIT' ? 'b-crit' : (tAlarm === 'WARN' ? 'b-warn' : 'b-ok')}">${sgn(c.dT)} &deg;C</span>
+    </div>
+    <div class="sens-vals"><span>&Delta;&rho;<sub>T</sub>: <strong>${sgn(c.dRho_T, 1)}</strong></span><span>&Delta;V<sub>T</sub>: <strong>${sgn(c.dV_T, 2)} cm&sup3;</strong></span></div>
+    <div class="sens-chain">&uarr;T &rarr; &darr;&rho;<sub>1,eff</sub> &amp; &uarr;V<sub>eff</sub> &rarr; Thermal Drift + Heat Sink</div>
+    <div class="sens-impact"><span>Temp Drift (${tAlarm}):</span><span class="${Math.abs(errTempPct) > 0.1 ? 'eq-warn' : 'eq-ok'}">${sgn(errTempPct, 2)}%</span></div>
+  `;
+
+  const dV_geom = g.V_cm3 - state.cal_V_cm3;
+  const dM_geom = state.m - state.cal_m;
+  document.getElementById('sens-geom').innerHTML = `
+    <div class="sens-head">
+      <span class="sens-title">D. Displacer Volume &amp; Mass</span>
+      <span class="badge ${Math.abs(dV_geom) > 0.5 || Math.abs(dM_geom) > 0.5 ? 'b-warn' : 'b-ok'}">${sgn(dV_geom, 0)} cm&sup3;</span>
+    </div>
+    <div class="sens-vals"><span>V: <strong>${g.V_cm3.toFixed(0)}</strong> cm&sup3;</span><span>m: <strong>${state.m.toFixed(0)}</strong> gm</span></div>
+    <div class="sens-chain">&uarr;V(D,L) &rarr; &uarr;Span Gain | &uarr;m &rarr; &uarr;F<sub>G</sub> &rarr; &darr;Zero Offset</div>
+    <div class="sens-impact"><span>Geometry Shift:</span><span class="${Math.abs(errGeomPct) > 0.1 ? 'eq-warn' : 'eq-ok'}">${sgn(errGeomPct, 2)}%</span></div>
+  `;
+}
+
+// ============================================================================
+// VISUAL TOGGLES & LOCAL LCD CONTROLS
+// ============================================================================
+function toggleXray() {
+  state.xray = !state.xray;
+  document.getElementById('pill-xray').classList.toggle('active', state.xray);
+  document.getElementById('svg-xray-layer').style.display = state.xray ? 'block' : 'none';
+}
+
+function toggleVectors() {
+  state.vectors = !state.vectors;
+  document.getElementById('pill-vectors').classList.toggle('active', state.vectors);
+  document.getElementById('svg-vectors-layer').style.display = state.vectors ? 'block' : 'none';
+}
+
+function cycleLcd(dir) {
+  state.lcdView = (state.lcdView + dir + 5) % 5;
+}
+
+// ============================================================================
+// INTERACTIVE SVG DRAG (MOUSE & TOUCH)
+// ============================================================================
+function setupSvgDrag() {
+  const svg = document.getElementById('sim-svg');
+  const dragZone = document.getElementById('svg-drag-zone');
+  if (!svg || !dragZone) return;
+
+  let dragging = false;
+
+  function updateLevelFromClientY(clientY) {
+    let svgY;
+    try {
+      const pt = svg.createSVGPoint();
+      pt.x = 0;
+      pt.y = clientY;
+      const ctm = svg.getScreenCTM();
+      if (ctm) {
+        svgY = pt.matrixTransform(ctm.inverse()).y;
+      } else {
+        const rect = svg.getBoundingClientRect();
+        svgY = ((clientY - rect.top) / rect.height) * 430;
+      }
+    } catch (e) {
+      const rect = svg.getBoundingClientRect();
+      svgY = ((clientY - rect.top) / rect.height) * 430;
+    }
+
+    const topY = state.dispTop;
+    const botY = state.dispBot;
+    const spanPx = Math.max(10, botY - topY);
+    const pct = ((botY - svgY) / spanPx) * 100;
+    setLevel(Math.round(Math.max(0, Math.min(100, pct)) * 2) / 2);
+  }
+
+  dragZone.addEventListener('mousedown', (e) => {
+    dragging = true;
+    updateLevelFromClientY(e.clientY);
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    updateLevelFromClientY(e.clientY);
+  });
+
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+  });
+
+  dragZone.addEventListener('touchstart', (e) => {
+    if (!e.touches || !e.touches.length) return;
+    dragging = true;
+    updateLevelFromClientY(e.touches[0].clientY);
+    e.preventDefault();
+  }, { passive: false });
+
+  window.addEventListener('touchmove', (e) => {
+    if (!dragging || !e.touches || !e.touches.length) return;
+    updateLevelFromClientY(e.touches[0].clientY);
+    e.preventDefault();
+  }, { passive: false });
+
+  window.addEventListener('touchend', () => {
+    dragging = false;
+  });
+}
+
+// ============================================================================
+// MECHANICAL CUTAWAY SVG RENDERER
+// ============================================================================
+function updateSVG() {
+  const c = state.calc;
+  const g = c.gData;
+  const L_eff = state.L > 0 ? state.L : 1000;
+  const Lch_eff = Math.max(L_eff + 40, state.Lch || (L_eff + 200));
+
+  // Chamber interior spans y = 132..402 (270 px)
+  const chTop = 132;
+  const chBot = 402;
+  const chHeightPx = chBot - chTop;
+
+  // Scale displacer height inside chamber proportionally to L / Lch
+  const ratio = Math.max(0.28, Math.min(0.88, L_eff / Lch_eff));
+  const dispH = Math.round(chHeightPx * ratio);
+  const dispCenterY = 267;
+  const dispTopBase = Math.round(dispCenterY - dispH / 2);
+  const dispBotBase = dispTopBase + dispH;
+  state.dispTop = dispTopBase;
+  state.dispBot = dispBotBase;
+
+  // Scale displacer visual width from diameter D (clamped cleanly inside chamber)
+  const dispW = Math.max(14, Math.min(62, Math.round((state.D > 0 ? state.D : 33.7) * 0.78)));
+  const dispX = 172 - dispW / 2;
+
+  // Liquid surface Y coordinate
+  const f = state.levelPct / 100;
+  const surfY = dispBotBase - f * dispH;
+
+  // Floating lift offset if FA >= FG
+  const floatLift = c.isFloating ? Math.min(18, Math.max(4, (dispBotBase - surfY) * 0.12)) : 0;
+  const dispTop = dispTopBase - floatLift;
+  const dispBot = dispBotBase - floatLift;
+
+  // Update displacer rect, eyelet, and suspension chain
+  const dispRect = document.getElementById('svg-displacer');
+  dispRect.setAttribute('x', dispX.toFixed(1));
+  dispRect.setAttribute('y', dispTop.toFixed(1));
+  dispRect.setAttribute('width', dispW.toFixed(1));
+  dispRect.setAttribute('height', dispH.toFixed(1));
+
+  const eyelet = document.getElementById('svg-eyelet');
+  eyelet.setAttribute('cy', (dispTop - 3).toFixed(1));
+
+  const chain = document.getElementById('svg-chain');
+  if (c.isFloating) {
+    // Slack curved chain when floating
+    const midY = (92 + dispTop - 6) / 2;
+    chain.setAttribute('d', `M 172,92 Q 186,${midY.toFixed(1)} 172,${(dispTop - 6).toFixed(1)}`);
+  } else {
+    chain.setAttribute('d', `M 172,92 L 172,${(dispTop - 6).toFixed(1)}`);
+  }
+
+  // Animated liquid wave surface
+  const isAmmoniaLook = (state.mode === 'lab' && state.labPreset === 'ammonia') || (state.mode === 'plant' && state.rho1 > 0 && state.rho1 < 720);
+  const liqFill = isAmmoniaLook ? 'url(#ammoniaGrad)' : 'url(#waterGrad)';
+  const amp = 2.2;
+  const p = state.wavePhase;
+  const w1 = surfY + Math.sin(p) * amp;
+  const w2 = surfY + Math.sin(p + 1.8) * amp;
+  const w3 = surfY + Math.sin(p + 3.6) * amp;
+
+  const chLiq = document.getElementById('svg-chamber-liquid');
+  chLiq.setAttribute('fill', liqFill);
+  chLiq.setAttribute('d', `M 110,${w1.toFixed(1)} Q 141,${w2.toFixed(1)} 172,${w3.toFixed(1)} T 234,${w1.toFixed(1)} L 234,414 L 110,414 Z`);
+
+  const surfLine = document.getElementById('svg-surface-line');
+  surfLine.setAttribute('d', `M 110,${w1.toFixed(1)} Q 141,${w2.toFixed(1)} 172,${w3.toFixed(1)} T 234,${w1.toFixed(1)}`);
+
+  const vLiq = document.getElementById('svg-vessel-liquid');
+  vLiq.setAttribute('fill', liqFill);
+  vLiq.setAttribute('d', `M 6,${w2.toFixed(1)} Q 36,${w1.toFixed(1)} 66,${w3.toFixed(1)} L 66,414 L 6,414 Z`);
+
+  // Thermal effects (Cryo Frost < 0°C, High-Temp Vapor > 100°C)
+  const frostOpacity = state.tempC < 0 ? Math.min(0.95, Math.abs(state.tempC) / 50) : 0;
+  document.getElementById('svg-frost-fx').setAttribute('opacity', frostOpacity.toFixed(2));
+
+  const vaporOpacity = state.tempC > 100 ? Math.min(0.85, (state.tempC - 100) / 140) : 0;
+  const vapG = document.getElementById('svg-vapor-fx');
+  vapG.setAttribute('opacity', vaporOpacity.toFixed(2));
+  if (vaporOpacity > 0) {
+    const vBase = Math.max(175, surfY - 8);
+    const sway = Math.sin(p * 1.4) * 5;
+    document.getElementById('vap-1').setAttribute('d', `M 140,${vBase.toFixed(1)} Q ${(134 + sway).toFixed(1)},${(vBase - 20).toFixed(1)} 140,${(vBase - 40).toFixed(1)}`);
+    document.getElementById('vap-2').setAttribute('d', `M 172,${vBase.toFixed(1)} Q ${(178 - sway).toFixed(1)},${(vBase - 22).toFixed(1)} 172,${(vBase - 44).toFixed(1)}`);
+    document.getElementById('vap-3').setAttribute('d', `M 204,${vBase.toFixed(1)} Q ${(198 + sway).toFixed(1)},${(vBase - 20).toFixed(1)} 204,${(vBase - 40).toFixed(1)}`);
+  }
+
+  // Heat Sink thermal tint
+  const hsColor = state.tempC > 120 ? '#ef4444' : (state.tempC > 70 ? '#f59e0b' : (state.tempC < 0 ? '#38bdf8' : '#64748b'));
+  document.getElementById('hs-bar1').setAttribute('fill', hsColor);
+  document.getElementById('hs-bar2').setAttribute('fill', hsColor);
+
+  // Amplifier Face Mini LCD
+  document.getElementById('svg-mini-lcd').textContent = `${c.indPct.toFixed(1)}%`;
+  document.getElementById('svg-mini-sub').textContent = c.comm === 'FF'
+    ? `FF ${c.ffStatus}`
+    : `${c.iOut.toFixed(2)}mA`;
+
+  // X-Ray Cutaway Internals
+  const leverAngle = Math.max(-2, Math.min(12, c.twistDeg * 2.5));
+  document.getElementById('svg-lever').setAttribute('transform', `rotate(${(-leverAngle).toFixed(2)}, 236, 88)`);
+  document.getElementById('svg-tt-twist').setAttribute('stroke-dashoffset', (c.twistDeg * 14).toFixed(1));
+  document.getElementById('svg-xray-twist').textContent = `${c.twistDeg.toFixed(2)}°`;
+  document.getElementById('svg-xray-mv').textContent = `${c.bridgeMv.toFixed(2)} mV`;
+  document.getElementById('svg-xray-feff').textContent = `${c.F_eff.toFixed(2)} N`;
+
+  // Dynamic Scale Markings (100%, 50%, 0%)
+  const midY = Math.round((dispTopBase + dispBotBase) / 2);
+  document.getElementById('sc-100-l').setAttribute('y1', dispTopBase);
+  document.getElementById('sc-100-l').setAttribute('y2', dispTopBase);
+  document.getElementById('sc-100-bg').setAttribute('y', dispTopBase - 12);
+  document.getElementById('sc-100-t').setAttribute('y', dispTopBase + 5);
+  document.getElementById('sc-100-t').textContent = `100% ${Math.round(L_eff)}`;
+
+  document.getElementById('sc-50-l').setAttribute('y1', midY);
+  document.getElementById('sc-50-l').setAttribute('y2', midY);
+  document.getElementById('sc-50-bg').setAttribute('y', midY - 11);
+  document.getElementById('sc-50-t').setAttribute('y', midY + 5);
+
+  document.getElementById('sc-0-l').setAttribute('y1', dispBotBase);
+  document.getElementById('sc-0-l').setAttribute('y2', dispBotBase);
+  document.getElementById('sc-0-bg').setAttribute('y', dispBotBase - 12);
+  document.getElementById('sc-0-t').setAttribute('y', dispBotBase + 5);
+
+  // Process Fluid Info Pill
+  document.getElementById('svg-pill-l').textContent = `L:${Math.round(state.L)}mm | Ø:${state.D.toFixed(1)}`;
+  document.getElementById('svg-pill-lch').textContent = `Lch: ${Math.round(state.Lch)} mm | m: ${state.m.toFixed(0)}g`;
+  document.getElementById('svg-pill-rho').textContent = `ρ1:${c.rho1_eff.toFixed(0)} | ρ2:${state.rho2.toFixed(1)}`;
+  document.getElementById('svg-pill-temp').textContent = `Temp: ${state.tempC.toFixed(1)} °C`;
+  document.getElementById('svg-pill-lvl').textContent = `Level: ${state.levelPct.toFixed(1)}% (${c.trueMm.toFixed(0)}mm)`;
+
+  // Force Vectors (FG, FA, Feff)
+  const vMidY = (dispTop + dispBot) / 2;
+  const fgLen = Math.max(24, Math.min(82, g.FG * 2.8));
+  const fgEndY = Math.min(395, vMidY + fgLen);
+  const fgX = Math.max(122, dispX - 12);
+  document.getElementById('v-fg-l').setAttribute('x1', fgX);
+  document.getElementById('v-fg-l').setAttribute('x2', fgX);
+  document.getElementById('v-fg-l').setAttribute('y1', vMidY.toFixed(1));
+  document.getElementById('v-fg-l').setAttribute('y2', fgEndY.toFixed(1));
+  document.getElementById('v-fg-h').setAttribute('points', `${fgX - 7},${(fgEndY - 3).toFixed(1)} ${fgX + 7},${(fgEndY - 3).toFixed(1)} ${fgX},${(fgEndY + 10).toFixed(1)}`);
+  const fgBgY = Math.min(378, fgEndY - 12);
+  document.getElementById('v-fg-bg').setAttribute('y', fgBgY.toFixed(1));
+  document.getElementById('v-fg-t').setAttribute('y', (fgBgY + 17).toFixed(1));
+  document.getElementById('v-fg-t').textContent = `FG ${g.FG.toFixed(1)}N`;
+
+  const faLen = Math.max(14, Math.min(82, c.FA_actual * 4.2));
+  const faEndY = Math.max(145, vMidY - faLen);
+  const faX = Math.min(222, dispX + dispW + 12);
+  document.getElementById('v-fa-l').setAttribute('x1', faX);
+  document.getElementById('v-fa-l').setAttribute('x2', faX);
+  document.getElementById('v-fa-l').setAttribute('y1', vMidY.toFixed(1));
+  document.getElementById('v-fa-l').setAttribute('y2', faEndY.toFixed(1));
+  document.getElementById('v-fa-h').setAttribute('points', `${faX - 7},${(faEndY + 3).toFixed(1)} ${faX + 7},${(faEndY + 3).toFixed(1)} ${faX},${(faEndY - 10).toFixed(1)}`);
+  const faBgY = Math.max(134, faEndY - 14);
+  document.getElementById('v-fa-bg').setAttribute('y', faBgY.toFixed(1));
+  document.getElementById('v-fa-t').setAttribute('y', (faBgY + 17).toFixed(1));
+  document.getElementById('v-fa-t').textContent = `FA ${c.FA_actual.toFixed(1)}N`;
+
+  const feLen = Math.max(12, Math.min(44, c.F_eff * 1.6));
+  const feStartY = Math.max(115, dispTop - 8);
+  const feEndY = Math.max(96, feStartY - feLen);
+  document.getElementById('v-fe-l').setAttribute('y1', feStartY.toFixed(1));
+  document.getElementById('v-fe-l').setAttribute('y2', feEndY.toFixed(1));
+  document.getElementById('v-fe-h').setAttribute('points', `166,${(feEndY + 4).toFixed(1)} 178,${(feEndY + 4).toFixed(1)} 172,${(feEndY - 6).toFixed(1)}`);
+  document.getElementById('v-fe-t').textContent = `Feff ${c.F_eff.toFixed(1)}N`;
+
+  // Floating warning banner
+  document.getElementById('svg-float-banner').style.display = c.isFloating ? 'block' : 'none';
+}
+
+// ============================================================================
+// TELEMETRY CARDS, 244LD LOCAL LCD, DIAGNOSTICS & DRY-WEIGHT TABLE
+// ============================================================================
+function updateUI() {
+  const c = state.calc;
+  const g = c.gData;
+  const t = state.mode === 'plant' ? PLANT_TAGS[state.activeTagIdx] : null;
+
+  // Level slider labels
+  document.getElementById('lbl-lvl-pct').textContent = `${state.levelPct.toFixed(1)}%`;
+  document.getElementById('lbl-lvl-mm').textContent = `(${c.trueMm.toFixed(0)} mm)`;
+
+  // General Lab live displacer summary strip
+  document.getElementById('lab-live-l').textContent = `L=${Math.round(state.L)}mm`;
+  document.getElementById('lab-live-d').textContent = `Ø=${state.D.toFixed(1)}mm`;
+  document.getElementById('lab-live-m').textContent = `m=${state.m.toFixed(0)}g`;
+  document.getElementById('lab-live-v').textContent = `V=${g.V_cm3.toFixed(0)}cm³`;
+  document.getElementById('lab-live-rhod').textContent = `ρd=${c.rho_disp.toFixed(0)}`;
+
+  // 4-Card KPI Telemetry
+  document.getElementById('kpi-true-mm').textContent = `${c.trueMm.toFixed(0)} mm`;
+  document.getElementById('kpi-true-pct').textContent = `${state.levelPct.toFixed(1)} %`;
+  document.getElementById('kpi-true-bar').style.width = `${Math.max(0, Math.min(100, state.levelPct))}%`;
+
+  document.getElementById('kpi-sig-lbl').textContent = c.comm === 'FF' ? 'FF Digital PV' : 'Output Signal';
+  document.getElementById('kpi-ind-pct').textContent = `${c.indPct.toFixed(1)}%`;
+  const sigEl = document.getElementById('kpi-sig-val');
+  if (c.comm === 'FF') {
+    sigEl.textContent = `${c.indPct.toFixed(2)} %`;
+    sigEl.style.color = c.ffStatus === 'BAD' ? '#f87171' : (c.ffStatus === 'UNCERTAIN' ? '#fbbf24' : '#d8b4fe');
+  } else {
+    sigEl.textContent = `${c.iOut.toFixed(2)} mA`;
+    sigEl.style.color = c.hasCrit ? '#f87171' : (c.iOut <= 3.8 || c.iOut >= 20.5 ? '#fbbf24' : '#4ade80');
+  }
+
+  const errBadge = document.getElementById('kpi-err-badge');
+  if (Math.abs(c.errPct) < 0.25) {
+    errBadge.className = 'badge b-ok';
+    errBadge.textContent = 'Matches True';
+  } else {
+    errBadge.className = `badge ${Math.abs(c.errPct) > 5 ? 'b-crit' : 'b-warn'}`;
+    errBadge.textContent = `Drift ${c.errPct >= 0 ? '+' : ''}${c.errPct.toFixed(1)}%`;
+  }
+
+  document.getElementById('kpi-fg-ref').textContent = `FG ${g.FG.toFixed(1)}N`;
+  document.getElementById('kpi-feff-val').textContent = `${c.F_eff.toFixed(2)} N`;
+  document.getElementById('kpi-meff-val').textContent = `${c.m_eff.toFixed(1)} gm`;
+
+  const faSpan = Math.max(0.01, c.F0_proc - c.F100_proc);
+  const faPctOfSpan = Math.max(0, Math.min(150, ((c.F0_proc - c.F_eff) / faSpan) * 100));
+  document.getElementById('kpi-fa-pct').textContent = `${faPctOfSpan.toFixed(0)}%`;
+  document.getElementById('kpi-fa-val').textContent = `${c.FA_actual.toFixed(2)} N`;
+  document.getElementById('kpi-span-val').textContent = `Span ${g.FA_range.toFixed(2)} N`;
+
+  // Calibration Sync Strip (General Lab) & Plant Calibration Button highlight
+  document.getElementById('cal-info-txt').innerHTML =
+    `Calibrated: <strong>&rho;<sub>1</sub>=${state.cal_rho1.toFixed(1)}</strong> | <strong>&rho;<sub>2</sub>=${state.cal_rho2.toFixed(1)}</strong> | <strong>T=${state.cal_tempC.toFixed(0)}&deg;C</strong>`;
+  const btnLabCal = document.getElementById('btn-cal-sync');
+  btnLabCal.className = `btn ${c.calDrift ? 'btn-warn' : ''}`;
+  const btnPlantCal = document.getElementById('btn-plant-cal');
+  btnPlantCal.className = `btn ${c.calDrift ? 'btn-warn' : 'btn-primary'}`;
+
+  // LT83551 Bench-Weight Banner
+  const benchBanner = document.getElementById('lt83551-banner');
+  if (t && t.note) {
+    benchBanner.classList.remove('hidden');
+    benchBanner.innerHTML = `<strong>Bench-Weight Notice:</strong> ${t.note}`;
+  } else {
+    benchBanner.classList.add('hidden');
+  }
+
+  // 244LD Local LCD (5 Authentic Operational Views)
+  document.getElementById('lcd-view-tag').textContent = `VIEW ${state.lcdView + 1} / 5`;
+  const lcd = document.getElementById('lcd-screen');
+  const bars = Math.max(0, Math.min(10, Math.round(c.indPct / 10)));
+  const barStr = '[' + '#'.repeat(bars) + '_'.repeat(10 - bars) + ']';
+  const statChar = c.hasCrit ? '!' : (c.diags.length > 0 ? '?' : 'A');
+
+  if (state.lcdView === 0) {
+    lcd.innerHTML = `
+      <div class="lcd-main"><span>${c.indPct.toFixed(2)}</span><span style="font-size:13px;">%</span></div>
+      <div class="lcd-sub"><span>${barStr}</span><span>${statChar}</span></div>
+      <div class="lcd-foot"><span>OPERATIONAL VIEW</span><span>${t ? t.tag : '244LD'}</span></div>
+    `;
+  } else if (state.lcdView === 1) {
+    const outMain = c.comm === 'FF' ? `${c.indPct.toFixed(2)}%` : `${c.iOut.toFixed(3)}mA`;
+    const outLbl = c.comm === 'FF' ? `FF STATUS: ${c.ffStatus}` : 'OUTPUT CURRENT';
+    lcd.innerHTML = `
+      <div class="lcd-main"><span>${outMain}</span></div>
+      <div class="lcd-sub"><span>${outLbl}</span></div>
+      <div class="lcd-foot"><span>1:PREV</span><span>NEXT:2</span></div>
+    `;
+  } else if (state.lcdView === 2) {
+    lcd.innerHTML = `
+      <div class="lcd-main"><span>${c.F_eff.toFixed(2)} N</span></div>
+      <div class="lcd-sub"><span>FORCE EQUIVALENT</span><span>${c.m_eff.toFixed(0)}g</span></div>
+      <div class="lcd-foot"><span>1:PREV</span><span>NEXT:2</span></div>
+    `;
+  } else if (state.lcdView === 3) {
+    lcd.innerHTML = `
+      <div class="lcd-main"><span>${c.tElec.toFixed(2)} &deg;C</span></div>
+      <div class="lcd-sub"><span>ELECTRONIC-TEMP.</span><span>Max 85&deg;C</span></div>
+      <div class="lcd-foot"><span>1:PREV</span><span>NEXT:2</span></div>
+    `;
+  } else {
+    lcd.innerHTML = `
+      <div class="lcd-main"><span>${c.tSens.toFixed(2)} &deg;C</span></div>
+      <div class="lcd-sub"><span>SENSOR TEMPERAT.</span><span>Proc ${state.tempC.toFixed(0)}&deg;C</span></div>
+      <div class="lcd-foot"><span>1:PREV</span><span>NEXT:2</span></div>
+    `;
+  }
+
+  // Ch. 12 Diagnostics Bar
+  const diagBar = document.getElementById('diag-bar');
+  if (c.diags.length === 0) {
+    diagBar.className = 'diag-bar';
+    diagBar.innerHTML = `<div class="diag-line"><span style="color:#4ade80; font-weight:800;">&#10003; STATUS: OK</span><span style="color:var(--muted);">No MI EML0710 G Ch.12 faults</span></div>`;
+  } else {
+    diagBar.className = `diag-bar ${c.hasCrit ? 'crit' : 'warn'}`;
+    diagBar.innerHTML = c.diags.map(d => `
+      <div class="diag-line">
+        <span style="color:${d.sev === 'crit' ? '#f87171' : '#fbbf24'}; font-weight:800;">&#9888; ${d.code}</span>
+        <span style="color:#e2e8f0; text-align:right;">${d.msg}</span>
+      </div>
+    `).join('');
+  }
+
+  // Live Dry-Weight Calibration Table (Plant Mode)
+  if (state.mode === 'plant') {
+    const matchBadge = document.getElementById('sheet-match-badge');
+    if (c.sheetModified) {
+      matchBadge.className = 'badge b-warn';
+      matchBadge.textContent = 'Modified';
+    } else {
+      matchBadge.className = 'badge b-ok';
+      matchBadge.textContent = 'Sheet Match';
+    }
+
+    const F50_proc = (c.F0_proc + c.F100_proc) / 2;
+    const FA_proc_span = c.F0_proc - c.F100_proc;
+    document.getElementById('sp-v').textContent = `${c.V_eff_cm3.toFixed(2)} cm³`;
+    document.getElementById('sp-fg').textContent = `${g.FG.toFixed(3)} N`;
+    document.getElementById('sp-fa').textContent = `${FA_proc_span.toFixed(3)} N`;
+    document.getElementById('sp-f0').textContent = `${c.F0_proc.toFixed(3)} N`;
+    document.getElementById('sp-f50').textContent = `${F50_proc.toFixed(3)} N`;
+    document.getElementById('sp-f100').textContent = `${c.F100_proc.toFixed(3)} N`;
+    document.getElementById('tbl-out-hdr').textContent = c.comm === 'FF' ? 'FF PV (%)' : 'Output (mA)';
+
+    const L_tbl = state.L > 0 ? state.L : 1000;
+    const pts = [0, 25, 50, 75, 100];
+    let closestPt = 0;
+    let minDiff = 999;
+    pts.forEach(p => {
+      const diff = Math.abs(state.levelPct - p);
+      if (diff < minDiff) { minDiff = diff; closestPt = p; }
+    });
+
+    const tbody = document.getElementById('cal-table-body');
+    tbody.innerHTML = pts.map(p => {
+      const frac = p / 100;
+      const lvlMm = frac * L_tbl;
+      const forceN = c.F0_proc - frac * FA_proc_span;
+      const massGm = (forceN / G_PLANT) * 1000;
+      const outStr = c.comm === 'FF' ? `${p.toFixed(1)} %` : `${(4 + 16 * frac).toFixed(2)} mA`;
+      const isAct = p === closestPt;
+      return `
+        <tr class="${isAct ? 'active-row' : ''}">
+          <td>${p}%</td>
+          <td>${lvlMm.toFixed(1)}</td>
+          <td>${forceN.toFixed(3)}</td>
+          <td>${massGm.toFixed(2)}</td>
+          <td>${outStr}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+}
+
+// ============================================================================
+// DISPLACER CHARACTERISTIC GRAPH (FOXBORO MI EML0710 G p. 18)
+// ============================================================================
+function drawCharacteristic() {
+  const canvas = document.getElementById('char-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width < 20 || rect.height < 20) return;
+
+  const w = Math.round(rect.width);
+  const h = Math.round(rect.height);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const c = state.calc;
+  const F50_proc = (c.F0_proc + c.F100_proc) / 2;
+  document.getElementById('chart-sub').textContent =
+    `F0: ${c.F0_proc.toFixed(2)}N | F50: ${F50_proc.toFixed(2)}N | F100: ${c.F100_proc.toFixed(2)}N`;
+
+  // Background
+  ctx.fillStyle = '#070c16';
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 44, padR = 20, padT = 18, padB = 34;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  // Dynamic force range (X-axis inverted like Foxboro p. 18: higher F0 on left -> lower F100 on right)
+  const allF = [state.cal_F0, state.cal_F100, c.F0_proc, c.F100_proc, c.F_eff];
+  const fMaxRaw = Math.max(...allF, 5);
+  const fMinRaw = Math.min(...allF, 0);
+  const margin = Math.max(1.5, (fMaxRaw - fMinRaw) * 0.16);
+  const fMax = fMaxRaw + margin;
+  const fMin = Math.max(0, fMinRaw - margin);
+  const fRange = Math.max(0.5, fMax - fMin);
+
+  const xOfF = (F) => padL + ((fMax - F) / fRange) * plotW;
+  const yOfPct = (pct) => padT + (1 - Math.max(-10, Math.min(115, pct)) / 100) * plotH;
+
+  // Grid lines (Y: 0, 25, 50, 75, 100%)
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  ctx.font = '11px monospace';
+  ctx.fillStyle = '#94a3b8';
+
+  [0, 25, 50, 75, 100].forEach(pct => {
+    const y = yOfPct(pct);
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText(`${pct}%`, padL - 6, y + 4);
+  });
+
+  // X-axis ticks (5 steps from fMax down to fMin)
+  for (let i = 0; i <= 4; i++) {
+    const fVal = fMax - (i / 4) * fRange;
+    const x = padL + (i / 4) * plotW;
+    ctx.beginPath();
+    ctx.moveTo(x, padT);
+    ctx.lineTo(x, padT + plotH);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillText(`${fVal.toFixed(1)}N`, x, h - 14);
+  }
+
+  // Axis Border
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(padL, padT, plotW, plotH);
+
+  // Calibrated Reference Line (Dashed Amber)
+  ctx.save();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(xOfF(state.cal_F0), yOfPct(0));
+  ctx.lineTo(xOfF(state.cal_F100), yOfPct(100));
+  ctx.stroke();
+  ctx.restore();
+
+  // Actual Process Characteristic Line (Solid Cyan)
+  ctx.strokeStyle = '#22d3ee';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(xOfF(c.F0_proc), yOfPct(0));
+  ctx.lineTo(xOfF(c.F100_proc), yOfPct(100));
+  ctx.stroke();
+
+  // Operating Point (Actual Feff vs Indicated %)
+  const opX = xOfF(c.F_eff);
+  const opY = yOfPct(Math.max(-5, Math.min(110, c.indPct)));
+
+  // Crosshairs
+  ctx.save();
+  ctx.strokeStyle = 'rgba(74, 222, 128, 0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, opY);
+  ctx.lineTo(opX, opY);
+  ctx.lineTo(opX, padT + plotH);
+  ctx.stroke();
+  ctx.restore();
+
+  // Glowing operating marker
+  ctx.beginPath();
+  ctx.arc(opX, opY, 7, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(opX, opY, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = c.hasCrit ? '#ef4444' : '#4ade80';
+  ctx.fill();
+  ctx.strokeStyle = '#070c16';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Legend (Top-Left inside chart)
+  ctx.font = 'bold 10.5px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillText('— Actual Process', padL + 8, padT + 14);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText('-- Calibrated Ref', padL + 126, padT + 14);
+
+  // X-axis label
+  ctx.fillStyle = '#64748b';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Effective Suspension Weight Feff (N) — Decreases as Level Rises', padL + plotW / 2, h - 2);
+}
+
+// ============================================================================
+// 60 FPS ANIMATION LOOP
+// ============================================================================
+function loop() {
+  state.wavePhase += 0.06;
+  computePhysics();
+  updateSVG();
+  updateUI();
+  updateCalcEngine();
+  drawCharacteristic();
+  requestAnimationFrame(loop);
+}
+
+window.onload = function () {
+  populateTagDropdown();
+  setupSvgDrag();
+  switchMode('lab'); // Default active on load: General Lab
+  requestAnimationFrame(loop);
+};
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('SW registration failed:', err);
+      });
+    });
+  }
+</script>
+</body>
+</html>
