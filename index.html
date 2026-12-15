@@ -2,11 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#070c16" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Foxboro Eckardt 244LD LevelStar — Liquid Level &amp; Plant Tag Calibration Simulator</title>
   <style>
     :root {
@@ -996,148 +992,6 @@
       padding-top: 3px;
       border-top: 1px dashed var(--border);
     }
-
-    /* ==================== MOBILE / TOUCH INTERFACE ==================== */
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    html, body { min-height: 100vh; min-height: 100dvh; }
-    button, select, input[type="range"], .toggle-pill, .btn, .quick-lvl-btn, .lcd-btn, .mode-tab, .icon-btn {
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .tbl-wrap, .eq-block { -webkit-overflow-scrolling: touch; }
-    .m-dock { display: none; }
-
-    @media (max-width: 900px) {
-      /* One column, phone-friendly card order: view -> tag info -> controls -> LCD -> graph -> table */
-      .layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 10px 10px 24px; padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
-      .col { display: contents; }
-      .m-viz { order: 1; }
-      #plant-meta-card { order: 2; }
-      .m-ctrl { order: 3; }
-      .m-lcd { order: 4; }
-      .m-char { order: 5; }
-      #cal-table-card { order: 6; }
-      .layout .card { min-width: 0; }
-
-      /* Header: compact, scrolls away (the bottom dock handles tag stepping) */
-      header {
-        position: static;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-        padding: 8px 10px;
-        padding-top: calc(8px + env(safe-area-inset-top));
-        padding-left: max(10px, env(safe-area-inset-left));
-        padding-right: max(10px, env(safe-area-inset-right));
-      }
-      .brand-badge { width: 32px; height: 32px; font-size: 11px; border-radius: 8px; }
-      .brand-text h1 { font-size: 13px; }
-      .brand-sub { font-size: 10px; margin-top: 1px; }
-      .nav-strip { flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
-      .mode-tabs { display: flex; width: 100%; }
-      .mode-tab { flex: 1; min-height: 44px; font-size: 13px; padding: 8px 6px; }
-      .tag-switcher { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
-      .tag-select { order: 1; flex: 1 1 0; min-width: 0; max-width: none; width: auto; min-height: 44px; font-size: 16px; padding: 8px 10px; }
-      #btn-prev-tag, #btn-next-tag { order: 1; min-width: 46px; min-height: 44px; font-size: 14px; }
-      .tag-search { order: 2; flex: 1 1 100%; width: 100%; min-height: 44px; font-size: 16px; padding: 8px 10px; }
-
-      /* Touch targets */
-      .btn { min-height: 44px; font-size: 13px; }
-      .toggle-pill { min-height: 36px; padding: 6px 13px; font-size: 12px; }
-      .quick-lvl-btn { min-height: 42px; font-size: 12px; }
-      .lcd-btn { min-height: 44px; font-size: 12px; }
-      .icon-btn { min-height: 44px; min-width: 46px; }
-      .card-title { font-size: 12px; }
-      .card-body { padding: 12px; }
-
-      /* Inputs: 16px stops iOS from zooming on focus */
-      .num-input { width: 96px; min-height: 40px; font-size: 16px; padding: 6px 9px; }
-      .disp-preset-select { min-height: 42px; font-size: 16px; }
-      .ctrl-label { font-size: 13px; }
-      .unit-lbl { font-size: 12px; min-width: 42px; }
-      .ctrl-block { margin-bottom: 16px; }
-      input[type="range"] { height: 10px; margin: 11px 0; }
-      input[type="range"]::-webkit-slider-thumb { width: 30px; height: 30px; }
-      input[type="range"]::-moz-range-thumb { width: 30px; height: 30px; }
-
-      /* Controls card layout */
-      .preset-row { grid-template-columns: 1fr 1fr; }
-      .preset-row .btn:last-child { grid-column: 1 / -1; }
-      .disp-preset-row { flex-direction: column; align-items: stretch; }
-      .fixed-spec-strip { justify-content: flex-start; gap: 6px 14px; }
-
-      /* Visual + graph */
-      .svg-stage { padding: 6px 4px 4px; }
-      .svg-stage svg { max-height: none; }
-      canvas#char-canvas { height: 200px; }
-      .chart-wrap { padding: 8px 8px 10px; }
-
-      /* LCD block */
-      .lcd-row { flex-direction: column; align-items: stretch; }
-      .lcd-bezel { min-width: 0; width: 100%; }
-      .lcd-btns { flex-direction: row; flex-wrap: wrap; min-width: 0; }
-      .lcd-btns > * { flex: 1 1 calc(50% - 4px); }
-
-      /* Tables, equations: scroll inside their own box, never the page */
-      .tbl-wrap { overflow-x: auto; }
-      .eq-block { overflow-x: auto; max-width: 100%; }
-      .calc-engine-wrap { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
-      .cause-banner { flex-direction: column; align-items: flex-start; }
-
-      /* Bottom dock: prev / current tag / next (plant mode only) */
-      body.plant-mode { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-      body.plant-mode .m-dock {
-        display: flex;
-        position: fixed;
-        left: 0; right: 0; bottom: 0;
-        z-index: 60;
-        align-items: stretch;
-        gap: 8px;
-        padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-        padding-left: max(10px, env(safe-area-inset-left));
-        padding-right: max(10px, env(safe-area-inset-right));
-        background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(7, 12, 22, 0.98) 100%);
-        border-top: 1px solid var(--border-hi);
-        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
-        -webkit-backdrop-filter: blur(8px);
-        backdrop-filter: blur(8px);
-      }
-      .m-dock-btn {
-        flex: 0 0 64px;
-        min-height: 48px;
-        background: var(--bg-inner);
-        border: 1px solid var(--border-hi);
-        border-radius: 10px;
-        color: var(--cyan-hi);
-        font-size: 16px;
-        font-weight: 800;
-        cursor: pointer;
-      }
-      .m-dock-btn:active { background: #132036; border-color: var(--cyan-hi); }
-      .m-dock-mid {
-        flex: 1;
-        min-width: 0;
-        min-height: 48px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background: rgba(6, 182, 212, 0.1);
-        border: 1px solid rgba(6, 182, 212, 0.4);
-        border-radius: 10px;
-        color: #f8fafc;
-        cursor: pointer;
-      }
-      .m-dock-mid #m-dock-tag { font-size: 16px; font-weight: 800; color: var(--cyan-hi); line-height: 1.15; }
-      .m-dock-mid #m-dock-idx { font-size: 11px; color: var(--muted); }
-    }
-
-    @media (max-width: 420px) {
-      .kpi-grid { gap: 8px; }
-      .kpi-val { font-size: 17px; }
-      .tag-meta-grid { grid-template-columns: 1fr 1fr; }
-      .card-header { padding: 8px 10px; }
-    }
   </style>
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1181,7 +1035,7 @@
   <!-- ==================== LEFT / MAIN COLUMN ==================== -->
   <section class="col">
     <!-- Mechanical Visualization Card -->
-    <div class="card m-viz">
+    <div class="card">
       <div class="card-header">
         <span id="viz-title" class="card-title">244LD + 204DC Chamber Cutaway</span>
         <div class="pill-row">
@@ -1455,7 +1309,7 @@
     </div>
 
     <!-- Displacer Characteristic Graph Card -->
-    <div class="card m-char">
+    <div class="card">
       <div class="card-header">
         <span class="card-title">Displacer Characteristic (Level % vs Effective Weight N)</span>
         <span id="chart-sub" class="mono" style="font-size:11px; color:var(--muted);">F0 / F50 / F100</span>
@@ -1504,7 +1358,7 @@
     </div>
 
     <!-- PROCESS & GEOMETRY CONTROLS CARD -->
-    <div class="card m-ctrl">
+    <div class="card">
       <div class="card-header">
         <span id="ctrl-card-title" class="card-title">Process Controls (General Lab)</span>
         <span id="ctrl-status-tag" class="mono" style="font-size:11px; color:var(--cyan-hi);">WATER (H₂O)</span>
@@ -1580,11 +1434,11 @@
           <div class="ctrl-top">
             <span class="ctrl-label">Liquid Temperature (T)</span>
             <div class="ctrl-right">
-              <input id="num-temp" class="num-input" type="number" min="-196" max="500" step="1" value="20" oninput="setParam('tempC', this.value)" />
+              <input id="num-temp" class="num-input" type="number" min="-196" max="500" step="0.1" value="20" oninput="setParam('tempC', this.value)" />
               <span class="unit-lbl">&deg;C</span>
             </div>
           </div>
-          <input id="in-temp" type="range" min="-196" max="500" step="1" value="20" oninput="setParam('tempC', this.value)" />
+          <input id="in-temp" type="range" min="-196" max="500" step="0.1" value="20" oninput="setParam('tempC', this.value)" />
         </div>
 
         <!-- DISPLACER & CHAMBER GEOMETRY CONTROLS (Available in BOTH General Lab & Plant Tags) -->
@@ -1691,7 +1545,7 @@
     </div>
 
     <!-- 244LD LOCAL LCD & DIAGNOSTICS CARD -->
-    <div class="card m-lcd">
+    <div class="card">
       <div class="card-header">
         <span class="card-title">244LD Local LCD &amp; Ch. 12 Diagnostics</span>
         <span id="lcd-view-tag" class="mono" style="font-size:11px; color:var(--muted);">VIEW 1 / 5</span>
@@ -1749,16 +1603,6 @@
 
   </section>
 </main>
-
-<!-- ==================== MOBILE TAG DOCK (phones, plant mode) ==================== -->
-<nav id="m-dock" class="m-dock" aria-label="Tag navigation">
-  <button class="m-dock-btn" onclick="stepTag(-1)" aria-label="Previous tag">&#9664;</button>
-  <button class="m-dock-mid" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to top">
-    <span id="m-dock-tag" class="mono">&mdash;</span>
-    <span id="m-dock-idx" class="mono">&mdash;</span>
-  </button>
-  <button class="m-dock-btn" onclick="stepTag(1)" aria-label="Next tag">&#9654;</button>
-</nav>
 
 <!-- ==================== LIVE CALCULATION ENGINE & PHYSICS BREAKDOWN ==================== -->
 <section id="calc-engine-section" class="calc-engine-wrap">
@@ -1847,62 +1691,61 @@
 // ============================================================================
 const PLANT_TAGS = [
   { tag: "LT02510", comm: "mA", model: "144LVD-11ASNMA1C6PM1B-AF123", wafer: "Without torque tube", m: 2307.5, L: 811, D: 42, p1: 1000, p2: 0 },
-  { tag: "LT03501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1823.7, L: 502, D: 48.2, p1: 958, p2: 0.6, tNorm: 100 },
-  { tag: "LT03502", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1840.1, L: 502, D: 48.2, p1: 646, p2: 74 },
-  { tag: "LT03508", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1822.8, L: 1003, D: 33.4, p1: 936, p2: 1.4, tNorm: 129 },
-  { tag: "LT05501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1827.22, L: 502, D: 48.1, p1: 926, p2: 0, tNorm: 139 },
-  { tag: "LT05504", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 1817.39, L: 1003, D: 33.4, p1: 947, p2: 0, tNorm: 117 },
-  { tag: "LT05507", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1560.56, L: 2000, D: 22, p1: 1267, p2: 0 },
-  { tag: "LT05513", comm: "FF", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1819.98, L: 1500, D: 26.7, p1: 1250, p2: 0, tNorm: 117 },
-  { tag: "LT05515", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1819.73, L: 1500, D: 26.7, p1: 1257, p2: 0, tNorm: 104 },
-  { tag: "LT05517", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1818.78, L: 1000, D: 33.3, p1: 980, p2: 0, tNorm: 56 },
-  { tag: "LT06501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1831.46, L: 502, D: 48.3, p1: 994, p2: 0, tNorm: 36 },
-  { tag: "LT07501", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1823.81, L: 502, D: 48.2, p1: 637, p2: 3.6, tNorm: 1 },
-  { tag: "LT07502", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2074.87, L: 2002, D: 26.8, p1: 1001, p2: 10, tNorm: 6 },
-  { tag: "LT07508", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1822.41, L: 502, D: 48.2, p1: 987, p2: 0 },
-  { tag: "LT07512", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 1828.96, L: 501, D: 48.2, p1: 890, p2: 0 },
-  { tag: "LT07515", comm: "mA", model: "244LD-KS1B2RSMH1C6-F123", wafer: "RF", m: 1825.36, L: 502, D: 48.3, p1: 890, p2: 0, tNorm: 45 },
-  { tag: "LT07524", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2016.59, L: 750, D: 42.2, p1: 874, p2: 0, tNorm: 60 },
-  { tag: "LT07525", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 2013.49, L: 750, D: 42.2, p1: 874, p2: 0, tNorm: 60 },
-  { tag: "LT08501", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1822.14, L: 1002, D: 33, p1: 643, p2: 75.6, tNorm: 329 },
-  { tag: "LT08502", comm: "FF", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 1822.46, L: 1003, D: 33.3, p1: 643, p2: 75.6, tNorm: 329 },
-  { tag: "LT08504", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1828.2, L: 1004, D: 33, p1: 640, p2: 3.6, tNorm: -1.2 },
-  { tag: "LT08507", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1822.3, L: 1004, D: 33, p1: 509, p2: 0, tNorm: -20 },
-  { tag: "LT08510", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 2081.64, L: 1502, D: 21, p1: 656, p2: 84.1, tNorm: -20 },
-  { tag: "LT08511", comm: "FF", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 2024.32, L: 1501, D: 21, p1: 656, p2: 84.1, tNorm: -10 },
-  { tag: "LT08513", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1822.9, L: 501, D: 48.2, p1: 650, p2: 18.6, tNorm: -6.3 },
-  { tag: "LT08515", comm: "mA", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 2466.4, L: 510, D: 42.5, p1: 655.5, p2: 90.7, tNorm: -10 },
-  { tag: "LT08516", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1825.13, L: 501, D: 48.2, p1: 655.5, p2: 90.7, tNorm: -15 },
-  { tag: "LT09501", comm: "mA", model: "244LD-S1DDRSMB1C6-F123", wafer: "Groove", m: 1831.32, L: 502, D: 48.3, p1: 585.9, p2: 0, tNorm: 36 },
-  { tag: "LT09503", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 2149.76, L: 752, D: 42, p1: 610.3, p2: 0 },
-  { tag: "LT09506", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 2152.85, L: 752, D: 41.9, p1: 658.3, p2: 0 },
-  { tag: "LT09508", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1840.7, L: 504, D: 48, p1: 652.1, p2: 0, tNorm: -10 },
-  { tag: "LT10501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1818.88, L: 1502, D: 26.9, p1: 915, p2: 0, tNorm: 76 },
-  { tag: "LT10503", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1945.88, L: 1501, D: 21.2, p1: 945, p2: 0, tNorm: 24 },
-  { tag: "LT10506", comm: "FF", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1820.68, L: 1003, D: 33.4, p1: 850, p2: 0, tNorm: 212 },
-  { tag: "LT10509", comm: "mA", model: "244LD-OI1B2RSMB1C6-F123", wafer: "RF", m: 1819.2, L: 503, D: 48, p1: 799, p2: 0, tNorm: 250 },
-  { tag: "LT21501", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1818.05, L: 1002, D: 33.2, p1: 621.8, p2: 5.13, tNorm: 12 },
-  { tag: "LT21504", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1817.29, L: 1000, D: 33.4, p1: 611.7, p2: 5, tNorm: 19 },
-  { tag: "LT21510", comm: "mA", model: "244LD-SS1B1RSMH1C6-F123", wafer: "RF", m: 2024.58, L: 1002, D: 33.2, p1: 1221, p2: 4.81, tNorm: 49 },
-  { tag: "LT21514", comm: "mA", model: "244LD-SS1B1RSMH1C6-F123", wafer: "RF", m: 1822.1, L: 1003, D: 33.3, p1: 1323, p2: 12.26, tNorm: 45 },
-  { tag: "LT21520", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1821.33, L: 1002, D: 33.45, p1: 1329, p2: 3.3, tNorm: 48 },
+  { tag: "LT03501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1823.7, L: 502, D: 48.2, p1: 958, p2: 0.6, tempC: 100 },
+  { tag: "LT03502", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1840.1, L: 502, D: 48.2, p1: 646, p2: 74, tempC: 328 },
+  { tag: "LT03508", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1822.8, L: 1003, D: 33.4, p1: 936, p2: 1.4, tempC: 129 },
+  { tag: "LT05501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1827.22, L: 502, D: 48.1, p1: 926, p2: 0, tempC: 139 },
+  { tag: "LT05504", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 1817.39, L: 1003, D: 33.4, p1: 947, p2: 0, tempC: 117 },
+  { tag: "LT05507", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1560.56, L: 2000, D: 22, p1: 1267, p2: 0, tempC: 110 },
+  { tag: "LT05513", comm: "FF", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1819.98, L: 1500, D: 26.7, p1: 1250, p2: 0, tempC: 117 },
+  { tag: "LT05515", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1819.73, L: 1500, D: 26.7, p1: 1257, p2: 0, tempC: 104 },
+  { tag: "LT05517", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1818.78, L: 1000, D: 33.3, p1: 980, p2: 0, tempC: 56 },
+  { tag: "LT06501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1831.46, L: 502, D: 48.3, p1: 994, p2: 0, tempC: 36 },
+  { tag: "LT07501", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1823.81, L: 502, D: 48.2, p1: 637, p2: 3.6, tempC: 1 },
+  { tag: "LT07502", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2074.87, L: 2002, D: 26.8, p1: 1001, p2: 10, tempC: 6 },
+  { tag: "LT07508", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1822.41, L: 502, D: 48.2, p1: 987, p2: 0, tempC: 52 },
+  { tag: "LT07512", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 1828.96, L: 501, D: 48.2, p1: 890, p2: 0, tempC: 45 },
+  { tag: "LT07515", comm: "mA", model: "244LD-KS1B2RSMH1C6-F123", wafer: "RF", m: 1825.36, L: 502, D: 48.3, p1: 890, p2: 0, tempC: 45 },
+  { tag: "LT07524", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2016.59, L: 750, D: 42.2, p1: 874, p2: 0, tempC: 60 },
+  { tag: "LT07525", comm: "mA", model: "244LD-KS1B1RSMH1C6-F123", wafer: "RF", m: 2013.49, L: 750, D: 42.2, p1: 874, p2: 0, tempC: 60 },
+  { tag: "LT08501", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1822.14, L: 1002, D: 33, p1: 643, p2: 75.6, tempC: 329 },
+  { tag: "LT08502", comm: "FF", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 1822.46, L: 1003, D: 33.3, p1: 643, p2: 75.6, tempC: 329 },
+  { tag: "LT08504", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1828.2, L: 1004, D: 33, p1: 640, p2: 3.6, tempC: -1.2 },
+  { tag: "LT08507", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1822.3, L: 1004, D: 33, p1: 509, p2: 0, tempC: 1.5 },
+  { tag: "LT08510", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 2081.64, L: 1502, D: 21, p1: 656, p2: 84.1, tempC: -10 },
+  { tag: "LT08511", comm: "FF", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 2024.32, L: 1501, D: 21, p1: 656, p2: 84.1, tempC: -10 },
+  { tag: "LT08513", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1822.9, L: 501, D: 48.2, p1: 650, p2: 18.6, tempC: -6.3 },
+  { tag: "LT08515", comm: "mA", model: "244LD-KS1L1RSMB1C6-F123", wafer: "Lense", m: 2466.4, L: 510, D: 42.5, p1: 655.5, p2: 90.7, tempC: -10 },
+  { tag: "LT08516", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1825.13, L: 501, D: 48.2, p1: 655.5, p2: 90.7, tempC: -15 },
+  { tag: "LT09501", comm: "mA", model: "244LD-S1DDRSMB1C6-F123", wafer: "Groove", m: 1831.32, L: 502, D: 48.3, p1: 585.9, p2: 0, tempC: 36 },
+  { tag: "LT09503", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 2149.76, L: 752, D: 42, p1: 610.3, p2: 0, tempC: 20 },
+  { tag: "LT09506", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 2152.85, L: 752, D: 41.9, p1: 658.3, p2: 0, tempC: -15 },
+  { tag: "LT09508", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1840.7, L: 504, D: 48, p1: 652.1, p2: 0, tempC: -10 },
+  { tag: "LT10501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1818.88, L: 1502, D: 26.9, p1: 915, p2: 0, tempC: 76 },
+  { tag: "LT10503", comm: "mA", model: "244LD-KS1L1RSMH1C6-F123", wafer: "Lense", m: 1945.88, L: 1501, D: 21.2, p1: 945, p2: 0, tempC: 24 },
+  { tag: "LT10506", comm: "FF", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1820.68, L: 1003, D: 33.4, p1: 850, p2: 0, tempC: 212 },
+  { tag: "LT10509", comm: "mA", model: "244LD-OI1B2RSMB1C6-F123", wafer: "RF", m: 1819.2, L: 503, D: 48, p1: 799, p2: 0, tempC: 250 },
+  { tag: "LT21501", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1818.05, L: 1002, D: 33.2, p1: 621.8, p2: 5.13, tempC: 12 },
+  { tag: "LT21504", comm: "mA", model: "244LD-KS1DDRSMH1C6-F123", wafer: "Groove", m: 1817.29, L: 1000, D: 33.4, p1: 611.7, p2: 5, tempC: 19 },
+  { tag: "LT21510", comm: "mA", model: "244LD-SS1B1RSMH1C6-F123", wafer: "RF", m: 2024.58, L: 1002, D: 33.2, p1: 1221, p2: 4.81, tempC: 49 },
+  { tag: "LT21514", comm: "mA", model: "244LD-SS1B1RSMH1C6-F123", wafer: "RF", m: 1822.1, L: 1003, D: 33.3, p1: 1323, p2: 12.26, tempC: 45 },
+  { tag: "LT21520", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1821.33, L: 1002, D: 33.45, p1: 1329, p2: 3.3, tempC: 48 },
   { tag: "LT21551", comm: "mA", model: "244LD-KS1B2RSMB1C6-F123", wafer: "RF", m: 2094, L: 751, D: 42.2, p1: 1000, p2: 0 },
   { tag: "LT21557", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2066.92, L: 750, D: 42.2, p1: 1000, p2: 0 },
-  { tag: "LT21558", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1821.21, L: 1003, D: 33.4, p1: 970, p2: 0, tNorm: 80 },
-  { tag: "LT31501", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1821.9, L: 1003, D: 33.4, p1: 602.8, p2: 0, tNorm: -33 },
-  { tag: "LT32511", comm: "mA", model: "244LD-KS1DDRBMH1C6-F123", wafer: "Groove", m: 2073, L: 200, D: 84.7, p1: 602.3, p2: 0, tNorm: 1 },
-  { tag: "LT80501", comm: "FF", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1720.51, L: 1502, D: 27, p1: 973, p2: 0, tNorm: 78 },
-  { tag: "LT80503", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 2024.86, L: 1002, D: 33.2, p1: 951, p2: 0, tNorm: 110 },
-  { tag: "LT80505", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 2025, L: 1002, D: 33, p1: 937, p2: 0, tNorm: 70 },
+  { tag: "LT21558", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1821.21, L: 1003, D: 33.4, p1: 970, p2: 0, tempC: 80 },
+  { tag: "LT31501", comm: "mA", model: "244LD-KS1DDRSMB1C6-F123", wafer: "Groove", m: 1821.9, L: 1003, D: 33.4, p1: 602.8, p2: 0 },
+  { tag: "LT32511", comm: "mA", model: "244LD-KS1DDRBMH1C6-F123", wafer: "Groove", m: 2073, L: 200, D: 84.7, p1: 602.3, p2: 0 },
+  { tag: "LT80501", comm: "FF", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 1720.51, L: 1502, D: 27, p1: 973, p2: 0 },
+  { tag: "LT80503", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 2024.86, L: 1002, D: 33.2, p1: 951, p2: 0 },
+  { tag: "LT80505", comm: "mA", model: "244LD-SS1B1RSMB1C6-F123", wafer: "RF", m: 2025, L: 1002, D: 33, p1: 937, p2: 0 },
   { tag: "LT81501", comm: "mA", model: "244LD-SS1B1RBMB1C6", wafer: "RF", m: 2153.5, L: 770, D: 42, p1: 639, p2: 0 },
-  { tag: "LT81503", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2186.87, L: 751, D: 42, p1: 680, p2: 0, tNorm: -33 },
-  { tag: "LT82501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1821.9, L: 1002, D: 33.3, p1: 939, p2: 0, tNorm: 125 },
-  { tag: "LT83501", comm: "mA", model: "244LD-OI1L1RSMB1C6-F123", wafer: "Lense", m: 2442.3, L: 502, D: 42.2, p1: 646, p2: 35.6, tNorm: 332 },
+  { tag: "LT81503", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 2186.87, L: 751, D: 42, p1: 680, p2: 0 },
+  { tag: "LT82501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1821.9, L: 1002, D: 33.3, p1: 939, p2: 0 },
+  { tag: "LT83501", comm: "mA", model: "244LD-OI1L1RSMB1C6-F123", wafer: "Lense", m: 2442.3, L: 502, D: 42.2, p1: 646, p2: 35.6 },
   { tag: "LT83551", comm: "mA", model: "244LD-KS1L1RBMH1C6-F123", wafer: "Lense", m: 0, L: 0, D: 0, p1: 0, p2: 0, note: "Sheet geometry blank; recorded dry bench weights: m0%=1226 g, m100%=768.5 g", benchM0: 1226, benchM100: 768.5 },
-  { tag: "LT85501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1836.27, L: 502, D: 48.1, p1: 987, p2: 0, tNorm: 52 }
+  { tag: "LT85501", comm: "mA", model: "244LD-KS1B1RSMB1C6-F123", wafer: "RF", m: 1836.27, L: 502, D: 48.1, p1: 987, p2: 0 }
 ];
 
-// tNorm = normal liquid temperature (°C), Loop Summary D30 "norm." column (tags without tNorm have no norm. value on the sheet)
 // Constants matching plant calibration Excel sheets
 const G_PLANT = 9.8067;
 const PI_PLANT = 22 / 7;
@@ -2018,7 +1861,6 @@ function switchMode(mode) {
   document.getElementById('tab-plant').classList.toggle('active', mode === 'plant');
 
   const isPlant = mode === 'plant';
-  document.body.classList.toggle('plant-mode', isPlant);
   document.getElementById('plant-meta-card').classList.toggle('hidden', !isPlant);
   document.getElementById('lab-disp-preset-wrap').classList.toggle('hidden', isPlant);
   document.getElementById('cal-table-card').classList.toggle('hidden', !isPlant);
@@ -2052,14 +1894,6 @@ function loadPlantTag(idx) {
   document.getElementById('lab-cal-strip').classList.add('hidden');
   document.getElementById('svg-wafer-badge').style.display = 'block';
 
-  // Mobile dock + body flag
-  document.body.classList.add('plant-mode');
-  const dockTag = document.getElementById('m-dock-tag');
-  if (dockTag) {
-    dockTag.textContent = t.tag;
-    document.getElementById('m-dock-idx').textContent = `${idx + 1} / ${PLANT_TAGS.length}`;
-  }
-
   // Sync dropdown selection
   const sel = document.getElementById('tag-select');
   if (sel.querySelector(`option[value="${idx}"]`)) sel.value = idx;
@@ -2071,8 +1905,7 @@ function loadPlantTag(idx) {
   state.rho1 = t.p1;
   state.rho2 = t.p2;
   state.Lch = t.L > 0 ? t.L + 200 : 1000;
-  // Default liquid temperature = normal operating temperature (D30 norm.) from the Loop Summary; 25 °C only if the sheet gives no norm. value
-  state.tempC = (typeof t.tNorm === 'number') ? t.tNorm : 25;
+  state.tempC = (typeof t.tempC === 'number') ? t.tempC : 25;
   state.levelPct = 50.0;
 
   // Store calibrated reference from sheet
