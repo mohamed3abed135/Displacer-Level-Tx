@@ -65,19 +65,25 @@
     }
 
     .brand-badge {
-      width: 38px;
-      height: 38px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, #1d70b8, #0e477a);
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #0b1222;
       border: 1px solid var(--cyan-hi);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
-      font-size: 12px;
-      color: #fff;
+      overflow: hidden;
+      padding: 0;
       box-shadow: 0 0 14px rgba(6, 182, 212, 0.3);
       flex-shrink: 0;
+    }
+
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .brand-text h1 {
@@ -1007,7 +1013,9 @@
 <!-- ==================== COMPACT STICKY TOP HEADER ==================== -->
 <header>
   <div class="brand">
-    <div class="brand-badge">244LD</div>
+    <div class="brand-badge">
+      <img src="./icon-512.png" alt="244LD LevelStar Icon" onerror="this.onerror=null;this.src='https://placehold.co/42x42/0b1222/22d3ee?text=244LD';" />
+    </div>
     <div class="brand-text">
       <h1>FOXBORO ECKARDT 244LD</h1>
       <span class="brand-sub">LevelStar Simulator</span>
@@ -1803,6 +1811,7 @@ const state = {
 // ============================================================================
 function populateTagDropdown(filterText = '') {
   const sel = document.getElementById('tag-select');
+  if (!sel) return;
   const q = filterText.trim().toUpperCase();
   const currentTag = PLANT_TAGS[state.activeTagIdx]?.tag;
 
@@ -1810,7 +1819,7 @@ function populateTagDropdown(filterText = '') {
   const groups = {};
   PLANT_TAGS.forEach((t, idx) => {
     if (q && !t.tag.includes(q) && !t.model.toUpperCase().includes(q) && !t.wafer.toUpperCase().includes(q)) return;
-    const unit = t.tag.slice(0, 4); // e.g., LT02, LT03, LT05...
+    const unit = t.tag.slice(0, 4);
     if (!groups[unit]) groups[unit] = [];
     groups[unit].push({ t, idx });
   });
@@ -1878,9 +1887,10 @@ function switchMode(mode) {
 }
 
 function loadPlantTag(idx) {
-  state.activeTagIdx = idx;
+  const safeIdx = ((idx % PLANT_TAGS.length) + PLANT_TAGS.length) % PLANT_TAGS.length;
+  state.activeTagIdx = safeIdx;
   state.mode = 'plant';
-  const t = PLANT_TAGS[idx];
+  const t = PLANT_TAGS[safeIdx];
 
   // Ensure UI reflects plant mode
   document.getElementById('tab-lab').classList.remove('active');
@@ -1896,20 +1906,22 @@ function loadPlantTag(idx) {
 
   // Sync dropdown selection
   const sel = document.getElementById('tag-select');
-  if (sel.querySelector(`option[value="${idx}"]`)) sel.value = idx;
+  if (sel && sel.querySelector(`option[value="${safeIdx}"]`)) {
+    sel.value = String(safeIdx);
+  }
 
-  // Load exact sheet values
+  // Load exact sheet values and normal temperature
   state.m = t.m;
   state.L = t.L;
   state.D = t.D;
   state.rho1 = t.p1;
   state.rho2 = t.p2;
   state.Lch = t.L > 0 ? t.L + 200 : 1000;
-  state.tempC = (typeof t.tempC === 'number') ? t.tempC : 25;
+  state.tempC = typeof t.tempC === 'number' && !isNaN(t.tempC) ? t.tempC : 25;
   state.levelPct = 50.0;
 
-  // Store calibrated reference from sheet
-  const ref = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t);
+  // Store calibrated reference consistently with the tag's default temperature
+  const ref = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t, state.tempC);
   state.cal_F0 = ref.F0;
   state.cal_F100 = ref.F100;
   state.cal_rho1 = state.rho1;
@@ -2004,7 +2016,7 @@ function resetGeneralLab() {
 
 function calibrateToCurrent() {
   const t = state.mode === 'plant' ? PLANT_TAGS[state.activeTagIdx] : null;
-  const ref = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t);
+  const ref = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t, state.tempC);
   if (Math.abs(ref.F0 - ref.F100) < 0.001) return;
   state.cal_F0 = ref.F0;
   state.cal_F100 = ref.F100;
@@ -2046,7 +2058,8 @@ function syncAllInputs() {
 }
 
 function setLevel(val) {
-  state.levelPct = Math.max(0, Math.min(100, parseFloat(val) || 0));
+  const parsed = parseFloat(val);
+  state.levelPct = Math.max(0, Math.min(100, isNaN(parsed) ? 0 : parsed));
   state.lastChanged = 'level';
   document.getElementById('in-level').value = state.levelPct;
 }
@@ -2068,7 +2081,6 @@ function setDisplacerDensity(val) {
   if (isNaN(rhoD) || rhoD <= 0) return;
   const vCm3 = PI_PLANT * Math.pow(state.D / 2, 2) * state.L / 1000;
   if (vCm3 <= 0) return;
-  // Hold current volume fixed -> adjust displacer mass m = rho_disp * V
   state.m = Math.max(100, Math.min(4000, (rhoD * vCm3) / 1000));
   if (state.mode === 'lab') {
     const dispSel = document.getElementById('in-disp-preset');
@@ -2082,7 +2094,6 @@ function setDisplacerVolume(val) {
   const vTarget = parseFloat(val);
   if (isNaN(vTarget) || vTarget <= 0) return;
   if (state.L <= 0) state.L = 500;
-  // Hold current length L fixed -> solve diameter D from V = (pi/4) * D^2 * L / 1000
   const dNew = Math.sqrt((4000 * vTarget) / (PI_PLANT * state.L));
   state.D = Math.max(10, Math.min(120, dNew));
   if (state.mode === 'lab') {
@@ -2096,8 +2107,8 @@ function setDisplacerVolume(val) {
 // ============================================================================
 // EXACT PHYSICS ENGINE (MATCHING PLANT EXCEL SHEETS & MI EML0710 G)
 // ============================================================================
-function computeGeometryForces(m, L, D, p1, p2, tagObj) {
-  const isBenchFallback = tagObj && tagObj.benchM0 && (m <= 0 || L <= 0 || D <= 0);
+function computeGeometryForces(m, L, D, p1, p2, tagObj, tempC) {
+  const isBenchFallback = Boolean(tagObj && tagObj.benchM0 && (m <= 0 || L <= 0 || D <= 0));
   if (isBenchFallback) {
     const F0 = (tagObj.benchM0 / 1000) * G_PLANT;
     const F100 = (tagObj.benchM100 / 1000) * G_PLANT;
@@ -2122,7 +2133,7 @@ function computeGeometryForces(m, L, D, p1, p2, tagObj) {
 function computePhysics() {
   const t = state.mode === 'plant' ? PLANT_TAGS[state.activeTagIdx] : null;
   const comm = t ? t.comm : 'mA';
-  const gData = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t);
+  const gData = computeGeometryForces(state.m, state.L, state.D, state.rho1, state.rho2, t, state.cal_tempC);
   const f = state.levelPct / 100;
 
   // Thermal expansion & effective liquid density (ΔT = 0 at T === cal_tempC -> exact sheet match)
@@ -2619,7 +2630,6 @@ function updateSVG() {
 
   const chain = document.getElementById('svg-chain');
   if (c.isFloating) {
-    // Slack curved chain when floating
     const midY = (92 + dispTop - 6) / 2;
     chain.setAttribute('d', `M 172,92 Q 186,${midY.toFixed(1)} 172,${(dispTop - 6).toFixed(1)}`);
   } else {
@@ -2930,6 +2940,7 @@ function drawCharacteristic() {
   const canvas = document.getElementById('char-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
   if (rect.width < 20 || rect.height < 20) return;
@@ -3068,12 +3079,16 @@ function drawCharacteristic() {
 // 60 FPS ANIMATION LOOP
 // ============================================================================
 function loop() {
-  state.wavePhase += 0.06;
-  computePhysics();
-  updateSVG();
-  updateUI();
-  updateCalcEngine();
-  drawCharacteristic();
+  try {
+    state.wavePhase += 0.06;
+    computePhysics();
+    updateSVG();
+    updateUI();
+    updateCalcEngine();
+    drawCharacteristic();
+  } catch (err) {
+    console.error('Simulation frame error:', err);
+  }
   requestAnimationFrame(loop);
 }
 
